@@ -1,7 +1,8 @@
-import sql from "@/app/api/utils/sql";
-import { auth } from "@/auth";
-
 export async function GET(req) {
+  const [{ auth }, { default: sql }] = await Promise.all([
+    import('../../../auth.js'),
+    import('../utils/sql.js'),
+  ]);
   const session = await auth();
   if (!session?.user?.id) {
     return Response.json({ error: "Unauthorized" }, { status: 401 });
@@ -16,6 +17,10 @@ export async function GET(req) {
 }
 
 export async function POST(req) {
+  const [{ auth }, { default: sql }] = await Promise.all([
+    import('../../../auth.js'),
+    import('../utils/sql.js'),
+  ]);
   const session = await auth();
   if (!session?.user?.id) {
     return Response.json({ error: "Unauthorized" }, { status: 401 });

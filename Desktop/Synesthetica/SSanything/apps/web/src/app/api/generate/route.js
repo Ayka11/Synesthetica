@@ -1,6 +1,3 @@
-import { auth } from "@/auth";
-import sql from "@/app/api/utils/sql";
-
 /**
  * Basic WAV generation helper
  */
@@ -84,6 +81,10 @@ function createMidiBuffer(notes) {
 }
 
 export async function POST(req) {
+  const [{ auth }, { default: sql }] = await Promise.all([
+    import('../../../auth.js'),
+    import('../utils/sql.js'),
+  ]);
   const session = await auth();
   const { imageData, width, height, isPro } = await req.json();
 

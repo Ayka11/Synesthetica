@@ -1,5 +1,3 @@
-import { auth } from "@/auth";
-import sql from "@/app/api/utils/sql";
 import { createWriteStream, existsSync, mkdirSync } from "fs";
 import { join } from "path";
 import { randomBytes } from "crypto";
@@ -202,6 +200,10 @@ function generateId() {
 }
 
 export async function POST({ request }) {
+  const [{ auth }, { default: sql }] = await Promise.all([
+    import('../../../auth.js'),
+    import('../utils/sql.js'),
+  ]);
   try {
     const formData = await request.formData();
     const imageFile = formData.get('image');

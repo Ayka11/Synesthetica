@@ -2,9 +2,9 @@ import { useState } from "react";
 import useUser from "@/utils/useUser";
 import { Check, Sparkles, Music, Waves, ShieldCheck } from "lucide-react";
 import { toast } from "sonner";
-import { useSubscription } from "@/contexts/SubscriptionContext";
+import { useSubscription, SubscriptionProvider } from "@/contexts/SubscriptionContext";
 
-export default function PricingPage() {
+function PricingPageContent() {
   const { data: user, refetch } = useUser();
   const { userTier, upgradeToPro, dailySubmissions, dailyLimit } = useSubscription();
   const [loading, setLoading] = useState(false);
@@ -177,5 +177,13 @@ export default function PricingPage() {
         </p>
       </footer>
     </div>
+  );
+}
+
+export default function PricingPage() {
+  return (
+    <SubscriptionProvider>
+      <PricingPageContent />
+    </SubscriptionProvider>
   );
 }
