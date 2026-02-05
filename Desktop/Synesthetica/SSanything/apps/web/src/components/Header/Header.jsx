@@ -1,4 +1,4 @@
-import { Sparkles, Save, Volume2, VolumeX, Ticket } from "lucide-react";
+import { Sparkles, Save, Volume2, VolumeX, Ticket, LayoutDashboard, CreditCard, HelpCircle } from "lucide-react";
 
 export function Header({
   user,
@@ -50,16 +50,38 @@ export function Header({
 
         <div className="h-4 w-px bg-white/10" />
 
+        {/* Navigation Menu */}
+        <div className="flex items-center gap-2">
+          <a
+            href="/dashboard"
+            className="p-2 text-white/40 hover:text-white transition-colors"
+            title="Dashboard"
+          >
+            <LayoutDashboard size={18} />
+          </a>
+          <a
+            href="/pricing"
+            className="p-2 text-white/40 hover:text-white transition-colors"
+            title="Pricing"
+          >
+            <CreditCard size={18} />
+          </a>
+          <a
+            href="/support"
+            className="p-2 text-white/40 hover:text-white transition-colors"
+            title="Support"
+          >
+            <HelpCircle size={18} />
+          </a>
+        </div>
+
         {user ? (
-          <div className="flex items-center gap-2">
-            <a
-              href="/support"
-              className="p-2 text-white/40 hover:text-white transition-colors"
-              title="Support"
-            >
-              <Ticket size={18} />
-            </a>
-          </div>
+          <a
+            href="/account"
+            className="rounded-lg bg-white/10 px-4 py-2 text-sm font-medium hover:bg-white/20 transition-colors"
+          >
+            Account
+          </a>
         ) : (
           <a
             href="/account/signin"

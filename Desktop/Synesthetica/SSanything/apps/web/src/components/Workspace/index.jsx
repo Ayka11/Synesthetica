@@ -7,6 +7,7 @@ import { ColorPanel } from '../ProfessionalToolbar/ColorPanel';
 import { BrushPanel } from '../ProfessionalToolbar/BrushPanel';
 import { SoundPanel } from '../ProfessionalToolbar/SoundPanel';
 import { ToolPanel } from '../ProfessionalToolbar/ToolPanel';
+import { Header } from '../Header/Header';
 import LeftToolbarStack from '../LeftToolbarStack';
 import MobileBottomToolbar from '../MobileBottomToolbar';
 import { useToolbarStore } from '../../stores/toolbarStore';
@@ -92,6 +93,17 @@ export const Workspace = () => {
 
   return (
     <div className="relative w-full h-screen bg-[#0a0a0c] overflow-hidden">
+      {/* Header */}
+      <Header 
+        user={null}
+        isSaving={false}
+        onSave={() => {}}
+        volume={1}
+        onVolumeChange={() => {}}
+        isMuted={false}
+        onToggleMute={() => {}}
+      />
+
       {/* Canvas takes full screen */}
       <div className="absolute inset-0">
         <DrawingCanvas />
