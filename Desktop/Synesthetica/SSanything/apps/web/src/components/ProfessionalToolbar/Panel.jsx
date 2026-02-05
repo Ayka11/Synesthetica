@@ -57,6 +57,7 @@ export const Panel = ({
     <div
       ref={panelRef}
       className={`
+        relative
         bg-gradient-to-b from-[#0f0f11] via-[#1a1a1e] to-[#0f0f11]
         border border-white/10 rounded-lg shadow-2xl
         backdrop-blur-md transition-all duration-300

@@ -1,24 +1,21 @@
 import React, { useState } from 'react';
-import { Panel } from './Panel';
+import { useToolbarStore } from '../../stores/toolbarStore';
 import * as Icons from 'lucide-react';
 
-export const ToolPanel = ({ 
-  selectedTool, 
-  onToolChange,
-  canUndo,
-  canRedo,
-  onUndo,
-  onRedo,
-  onClear,
-  onSave,
-  onUpload,
-  onDownload
-}) => {
+export const ToolPanel = () => {
+  const {
+    selectedBrush,
+    setSelectedBrush,
+  } = useToolbarStore();
+
   const [toolSettings, setToolSettings] = useState({
     opacity: 100,
     flow: 100,
     smoothing: 50
   });
+
+  const canUndo = false;
+  const canRedo = false;
 
   const drawingTools = [
     { id: 'pen', name: 'Pen', icon: Icons.Pen, description: 'Freehand drawing' },
@@ -40,15 +37,22 @@ export const ToolPanel = ({
   ];
 
   const handleToolClick = (toolId) => {
-    onToolChange?.(toolId);
+    setSelectedBrush(toolId);
   };
 
+  const handleClearCanvas = () => console.log('Canvas cleared');
+  const handleSave = () => console.log('Save functionality');
+  const handleUndo = () => console.log('Undo action');
+  const handleRedo = () => console.log('Redo action');
+  const handleUpload = () => console.log('Upload functionality');
+  const handleDownload = () => console.log('Download functionality');
+
   const handleSettingChange = (setting, value) => {
-    setToolSettings(prev => ({ ...prev, [setting]: value }));
+    setToolSettings((prev) => ({ ...prev, [setting]: value }));
   };
 
   return (
-    <Panel title="Tools" defaultWidth={260} minWidth={220} maxWidth={300}>
+    <div className="space-y-4">
       {/* Drawing Tools */}
       <div className="mb-4">
         <h3 className="text-xs font-semibold text-white/70 uppercase tracking-wider mb-2">Drawing</h3>
@@ -59,7 +63,7 @@ export const ToolPanel = ({
               onClick={() => handleToolClick(tool.id)}
               className={`
                 p-3 rounded-lg border-2 transition-all hover:scale-105 active:scale-95 flex flex-col items-center gap-1
-                ${selectedTool === tool.id
+                ${selectedBrush === tool.id
                   ? 'border-indigo-500 bg-indigo-500/20 shadow-lg shadow-indigo-500/30'
                   : 'border-white/20 hover:border-white/40 bg-white/5'
                 }
@@ -82,8 +86,8 @@ export const ToolPanel = ({
               key={tool.id}
               onClick={() => handleToolClick(tool.id)}
               className={`
-                p-2 rounded-lg border-2 transition-all hover:scale-105 active:scale-95 flex flex-col items-center gap-1
-                ${selectedTool === tool.id
+                p-3 rounded-lg border-2 transition-all hover:scale-105 active:scale-95 flex flex-col items-center gap-1
+                ${selectedBrush === tool.id
                   ? 'border-indigo-500 bg-indigo-500/20 shadow-lg shadow-indigo-500/30'
                   : 'border-white/20 hover:border-white/40 bg-white/5'
                 }
@@ -106,8 +110,8 @@ export const ToolPanel = ({
               key={tool.id}
               onClick={() => handleToolClick(tool.id)}
               className={`
-                p-2 rounded-lg border-2 transition-all hover:scale-105 active:scale-95 flex flex-col items-center gap-1
-                ${selectedTool === tool.id
+                p-3 rounded-lg border-2 transition-all hover:scale-105 active:scale-95 flex flex-col items-center gap-1
+                ${selectedBrush === tool.id
                   ? 'border-indigo-500 bg-indigo-500/20 shadow-lg shadow-indigo-500/30'
                   : 'border-white/20 hover:border-white/40 bg-white/5'
                 }
@@ -177,7 +181,7 @@ export const ToolPanel = ({
         
         <div className="grid grid-cols-2 gap-2">
           <button
-            onClick={onUndo}
+            onClick={handleUndo}
             disabled={!canUndo}
             className={`
               p-2 rounded-lg border-2 transition-all flex items-center justify-center gap-1 text-xs
@@ -193,7 +197,7 @@ export const ToolPanel = ({
           </button>
           
           <button
-            onClick={onRedo}
+            onClick={handleRedo}
             disabled={!canRedo}
             className={
               `
@@ -213,7 +217,7 @@ export const ToolPanel = ({
 
         <div className="grid grid-cols-2 gap-2">
           <button
-            onClick={onSave}
+            onClick={handleSave}
             className="p-2 rounded-lg border-2 border-green-500/30 bg-green-500/10 hover:bg-green-500/20 transition-all flex items-center justify-center gap-1 text-xs text-green-400"
             title="Save"
           >
@@ -222,7 +226,7 @@ export const ToolPanel = ({
           </button>
           
           <button
-            onClick={onDownload}
+            onClick={handleDownload}
             className="p-2 rounded-lg border-2 border-blue-500/30 bg-blue-500/10 hover:bg-blue-500/20 transition-all flex items-center justify-center gap-1 text-xs text-blue-400"
             title="Download"
           >
@@ -232,7 +236,7 @@ export const ToolPanel = ({
         </div>
 
         <button
-          onClick={onUpload}
+          onClick={handleUpload}
           className="w-full p-2 rounded-lg border-2 border-purple-500/30 bg-purple-500/10 hover:bg-purple-500/20 transition-all flex items-center justify-center gap-1 text-xs text-purple-400"
           title="Upload"
         >
@@ -241,7 +245,7 @@ export const ToolPanel = ({
         </button>
 
         <button
-          onClick={onClear}
+          onClick={handleClearCanvas}
           className="w-full p-2 rounded-lg border-2 border-red-500/30 bg-red-500/10 hover:bg-red-500/20 transition-all flex items-center justify-center gap-1 text-xs text-red-400"
           title="Clear Canvas"
         >
@@ -249,6 +253,6 @@ export const ToolPanel = ({
           Clear Canvas
         </button>
       </div>
-    </Panel>
+    </div>
   );
 };

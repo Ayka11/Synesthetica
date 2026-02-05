@@ -1,28 +1,31 @@
 import React, { useState } from 'react';
-import { Panel } from './Panel';
+import { useToolbarStore } from '../../stores/toolbarStore';
 import * as Icons from 'lucide-react';
 
-export const SoundPanel = ({ 
-  soundEnabled, 
-  onSoundToggle,
-  volume,
-  onVolumeChange,
-  sonificationMode,
-  onSonificationModeChange,
-  currentInstrument,
-  onInstrumentChange,
-  attack,
-  onAttackChange,
-  decay,
-  onDecayChange,
-  sustain,
-  onSustainChange,
-  release,
-  onReleaseChange
-}) => {
+export const SoundPanel = () => {
+  const {
+    soundEnabled,
+    toggleSoundEnabled,
+    masterVolume,
+    setMasterVolume,
+    sonificationMode,
+    setSonificationMode,
+    currentInstrument,
+    setCurrentInstrument,
+    adsr,
+    setADSR,
+  } = useToolbarStore();
+  
   const [isPlaying, setIsPlaying] = useState(false);
   const SynthIcon = Icons.AudioWaveform || Icons.Music2 || Icons.Music;
-  
+  const Volume2Icon = Icons.Volume2 || Icons.Volume;
+  const VolumeXIcon = Icons.VolumeX || Icons.VolumeOff;
+  const PauseIcon = Icons.Pause;
+  const PlayIcon = Icons.Play;
+  const SettingsIcon = Icons.Settings;
+  const HeadphonesIcon = Icons.Headphones;
+  const FallbackInstrumentIcon = Icons.Music;
+
   const instruments = [
     { id: 'piano', name: 'Piano', icon: Icons.Piano, description: 'Classic piano sound' },
     { id: 'guitar', name: 'Guitar', icon: Icons.Guitar, description: 'Acoustic guitar' },
@@ -45,11 +48,11 @@ export const SoundPanel = ({
   };
 
   return (
-    <Panel title="Sound" defaultWidth={300} minWidth={260} maxWidth={340}>
+    <div className="space-y-4">
       {/* Sound Toggle */}
       <div className="mb-4">
         <button
-          onClick={onSoundToggle}
+          onClick={toggleSoundEnabled}
           className={`
             w-full p-3 rounded-lg border-2 transition-all flex items-center justify-between
             ${soundEnabled
@@ -60,9 +63,9 @@ export const SoundPanel = ({
         >
           <div className="flex items-center gap-2">
             {soundEnabled ? (
-              <Volume2 className="text-green-400" size={18} />
+              <Volume2Icon className="text-green-400" size={18} />
             ) : (
-              <VolumeX className="text-red-400" size={18} />
+              <VolumeXIcon className="text-red-400" size={18} />
             )}
             <span className={`text-sm font-medium ${soundEnabled ? 'text-green-400' : 'text-red-400'}`}>
               {soundEnabled ? 'Sound Enabled' : 'Sound Disabled'}
@@ -88,7 +91,7 @@ export const SoundPanel = ({
               Volume
             </label>
             <span className="text-xs text-white/50 font-mono bg-white/10 px-2 py-1 rounded">
-              {Math.round(volume * 100)}%
+              {Math.round(masterVolume * 100)}%
             </span>
           </div>
           <input
@@ -96,8 +99,8 @@ export const SoundPanel = ({
             min="0"
             max="1"
             step="0.01"
-            value={volume}
-            onChange={(e) => onVolumeChange?.(parseFloat(e.target.value))}
+            value={masterVolume}
+            onChange={(e) => setMasterVolume(parseFloat(e.target.value))}
             className="w-full h-2 bg-white/10 rounded-lg appearance-none cursor-pointer accent-green-500"
           />
         </div>
@@ -113,7 +116,7 @@ export const SoundPanel = ({
             {instruments.map((instrument) => (
               <button
                 key={instrument.id}
-                onClick={() => onInstrumentChange?.(instrument.id)}
+                onClick={() => setCurrentInstrument(instrument.id)}
                 className={`
                   p-2 rounded-lg border-2 transition-all hover:scale-105 active:scale-95 flex flex-col items-center gap-1
                   ${currentInstrument === instrument.id
@@ -123,7 +126,10 @@ export const SoundPanel = ({
                 `}
                 title={instrument.description}
               >
-                <instrument.icon size={16} />
+                {(() => {
+                  const InstrumentIcon = instrument.icon || FallbackInstrumentIcon;
+                  return <InstrumentIcon size={16} />;
+                })()}
                 <span className="text-xs text-white/80">{instrument.name}</span>
               </button>
             ))}
@@ -141,15 +147,15 @@ export const SoundPanel = ({
             <div>
               <div className="flex items-center justify-between mb-1">
                 <label className="text-xs text-white/60">Attack</label>
-                <span className="text-xs text-white/40 font-mono">{attack.toFixed(2)}s</span>
+                <span className="text-xs text-white/40 font-mono">{(adsr.attack || 0).toFixed(2)}s</span>
               </div>
               <input
                 type="range"
                 min="0"
                 max="2"
                 step="0.01"
-                value={attack}
-                onChange={(e) => onAttackChange?.(parseFloat(e.target.value))}
+                value={adsr.attack !== null ? adsr.attack : 0}
+                onChange={(e) => setADSR({ attack: parseFloat(e.target.value) })}
                 className="w-full h-1 bg-white/10 rounded-lg appearance-none cursor-pointer accent-indigo-500"
               />
             </div>
@@ -157,15 +163,15 @@ export const SoundPanel = ({
             <div>
               <div className="flex items-center justify-between mb-1">
                 <label className="text-xs text-white/60">Decay</label>
-                <span className="text-xs text-white/40 font-mono">{decay.toFixed(2)}s</span>
+                <span className="text-xs text-white/40 font-mono">{adsr.decay !== null ? adsr.decay.toFixed(2) : '0.00'}s</span>
               </div>
               <input
                 type="range"
                 min="0"
                 max="2"
                 step="0.01"
-                value={decay}
-                onChange={(e) => onDecayChange?.(parseFloat(e.target.value))}
+                value={adsr.decay !== null ? adsr.decay : 0}
+                onChange={(e) => setADSR({ decay: parseFloat(e.target.value) })}
                 className="w-full h-1 bg-white/10 rounded-lg appearance-none cursor-pointer accent-indigo-500"
               />
             </div>
@@ -173,15 +179,15 @@ export const SoundPanel = ({
             <div>
               <div className="flex items-center justify-between mb-1">
                 <label className="text-xs text-white/60">Sustain</label>
-                <span className="text-xs text-white/40 font-mono">{Math.round(sustain * 100)}%</span>
+                <span className="text-xs text-white/40 font-mono">{Math.round(adsr.sustain * 100)}%</span>
               </div>
               <input
                 type="range"
                 min="0"
                 max="1"
                 step="0.01"
-                value={sustain}
-                onChange={(e) => onSustainChange?.(parseFloat(e.target.value))}
+                value={adsr.sustain !== null ? adsr.sustain : 0}
+                onChange={(e) => setADSR({ sustain: parseFloat(e.target.value) })}
                 className="w-full h-1 bg-white/10 rounded-lg appearance-none cursor-pointer accent-indigo-500"
               />
             </div>
@@ -189,15 +195,15 @@ export const SoundPanel = ({
             <div>
               <div className="flex items-center justify-between mb-1">
                 <label className="text-xs text-white/60">Release</label>
-                <span className="text-xs text-white/40 font-mono">{release.toFixed(2)}s</span>
+                <span className="text-xs text-white/40 font-mono">{adsr.release !== null ? adsr.release.toFixed(2) : '0.00'}s</span>
               </div>
               <input
                 type="range"
                 min="0"
                 max="5"
                 step="0.01"
-                value={release}
-                onChange={(e) => onReleaseChange?.(parseFloat(e.target.value))}
+                value={adsr.release !== null ? adsr.release : 0}
+                onChange={(e) => setADSR({ release: parseFloat(e.target.value) })}
                 className="w-full h-1 bg-white/10 rounded-lg appearance-none cursor-pointer accent-indigo-500"
               />
             </div>
@@ -212,7 +218,7 @@ export const SoundPanel = ({
             onClick={handlePlayPause}
             className="flex-1 p-2 rounded-lg border-2 border-indigo-500/30 bg-indigo-500/10 hover:bg-indigo-500/20 transition-all flex items-center justify-center gap-1 text-xs text-indigo-400"
           >
-            {isPlaying ? <Pause size={14} /> : <Play size={14} />}
+            {isPlaying ? <PauseIcon size={14} /> : <PlayIcon size={14} />}
             {isPlaying ? 'Pause' : 'Play'}
           </button>
           
@@ -220,17 +226,17 @@ export const SoundPanel = ({
             className="p-2 rounded-lg border-2 border-white/20 bg-white/5 hover:bg-white/10 transition-all"
             title="Audio Settings"
           >
-            <Settings size={14} className="text-white/60" />
+            <SettingsIcon size={14} className="text-white/60" />
           </button>
           
           <button
             className="p-2 rounded-lg border-2 border-white/20 bg-white/5 hover:bg-white/10 transition-all"
             title="Headphones"
           >
-            <Headphones size={14} className="text-white/60" />
+            <HeadphonesIcon size={14} className="text-white/60" />
           </button>
         </div>
       )}
-    </Panel>
+    </div>
   );
 };

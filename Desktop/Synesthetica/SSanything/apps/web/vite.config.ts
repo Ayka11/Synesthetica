@@ -81,9 +81,14 @@ export default defineConfig({
   server: {
     allowedHosts: true,
     host: '0.0.0.0',
-    port: 4000,
+    port: 4001,
     hmr: {
       overlay: false,
+    },
+    watch: {
+      usePolling: true,
+      interval: 300,
+      ignored: ['**/src/app/api/**'], // ignore API routes for HMR
     },
     warmup: {
       clientFiles: ['./src/app/**/*', './src/app/root.tsx', './src/app/routes.ts'],

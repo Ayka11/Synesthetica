@@ -1,10 +1,18 @@
 import React, { useState } from 'react';
-import { Panel } from './Panel';
 import { useToolbarStore } from '../../stores/toolbarStore';
 import * as Icons from 'lucide-react';
 
-export const BrushPanel = ({ currentBrush, onBrushChange, brushSize, onBrushSizeChange }) => {
-  const [favoriteBrushes, setFavoriteBrushes] = useState([]);
+export const BrushPanel = () => {
+  const {
+    selectedBrush,
+    setSelectedBrush,
+    brushSize,
+    setBrushSize,
+    favoriteBrushes,
+    toggleFavoriteBrush: storeToggleFavoriteBrush,
+  } = useToolbarStore();
+  
+  const [localFavoriteBrushes, setLocalFavoriteBrushes] = useState([]);
   
   // Brush definitions with icons and descriptions
   const brushes = [
@@ -20,29 +28,19 @@ export const BrushPanel = ({ currentBrush, onBrushChange, brushSize, onBrushSize
     { id: 'pencil', name: 'Pencil', icon: '✏', description: 'Soft pencil texture', timbre: 'subtle' }
   ];
 
-  const toggleFavoriteBrush = (brushId) => {
-    setFavoriteBrushes(prev => {
-      if (prev.includes(brushId)) {
-        return prev.filter(id => id !== brushId);
-      } else {
-        return [...prev, brushId];
-      }
-    });
-  };
-
   const isFavorite = (brushId) => favoriteBrushes.includes(brushId);
 
   return (
-    <Panel title="Brushes" defaultWidth={280} minWidth={240} maxWidth={320}>
+    <div className="space-y-4">
       {/* Brush Grid */}
       <div className="grid grid-cols-3 gap-3 mb-6">
         {brushes.map((brush) => (
           <button
             key={brush.id}
-            onClick={() => onBrushChange?.(brush.id)}
+            onClick={() => setSelectedBrush(brush.id)}
             className={`
               relative p-3 rounded-lg border-2 transition-all hover:scale-105 active:scale-95
-              ${currentBrush === brush.id
+              ${selectedBrush === brush.id
                 ? 'border-indigo-500 bg-indigo-500/20 shadow-lg shadow-indigo-500/30'
                 : 'border-white/20 hover:border-white/40 bg-white/5'
               }
@@ -59,13 +57,13 @@ export const BrushPanel = ({ currentBrush, onBrushChange, brushSize, onBrushSize
               tabIndex={0}
               onClick={(e) => {
                 e.stopPropagation();
-                toggleFavoriteBrush(brush.id);
+                storeToggleFavoriteBrush(brush.id);
               }}
               onKeyDown={(e) => {
                 if (e.key === 'Enter' || e.key === ' ') {
                   e.preventDefault();
                   e.stopPropagation();
-                  toggleFavoriteBrush(brush.id);
+                  storeToggleFavoriteBrush(brush.id);
                 }
               }}
               className="absolute top-1 right-1 p-1 rounded-full bg-black/20 hover:bg-black/40 transition-colors cursor-pointer"
@@ -96,7 +94,7 @@ export const BrushPanel = ({ currentBrush, onBrushChange, brushSize, onBrushSize
           min="1"
           max="64"
           value={brushSize}
-          onChange={(e) => onBrushSizeChange?.(parseInt(e.target.value))}
+          onChange={(e) => setBrushSize(parseInt(e.target.value))}
           className="w-full h-2 bg-white/10 rounded-lg appearance-none cursor-pointer accent-indigo-500"
         />
         
@@ -105,7 +103,7 @@ export const BrushPanel = ({ currentBrush, onBrushChange, brushSize, onBrushSize
           {[1, 5, 10, 20, 40].map((size) => (
             <button
               key={size}
-              onClick={() => onBrushSizeChange?.(size)}
+              onClick={() => setBrushSize(size)}
               className={`
                 flex-1 py-1 text-xs rounded transition-all
                 ${brushSize === size
@@ -135,6 +133,6 @@ export const BrushPanel = ({ currentBrush, onBrushChange, brushSize, onBrushSize
           />
         </div>
       </div>
-    </Panel>
+    </div>
   );
 };
