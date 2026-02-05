@@ -1,15 +1,12 @@
 import React, { useState, useEffect } from 'react';
 import { DrawingCanvas } from '../Canvas/DrawingCanvas';
-import { DraggablePanel } from '../DraggablePanel';
 import { DndContext } from '@dnd-kit/core';
 import { SonificationModePanel } from '../Canvas/SonificationModePanel';
-import { ColorPanel } from '../ProfessionalToolbar/ColorPanel';
-import { BrushPanel } from '../ProfessionalToolbar/BrushPanel';
-import { SoundPanel } from '../ProfessionalToolbar/SoundPanel';
-import { ToolPanel } from '../ProfessionalToolbar/ToolPanel';
 import { Header } from '../Header/Header';
-import LeftToolbarStack from '../LeftToolbarStack';
-import MobileBottomToolbar from '../MobileBottomToolbar';
+import { TopToolbar } from '../TopToolbar';
+import { LeftToolbar } from '../LeftToolbar';
+import { RightPanel } from '../RightPanel';
+import { BottomBar } from '../BottomBar';
 import { useToolbarStore } from '../../stores/toolbarStore';
 import * as Icons from 'lucide-react';
 
@@ -43,6 +40,12 @@ export const Workspace = () => {
   } = useToolbarStore();
 
   const [isMobile, setIsMobile] = useState(false);
+  const [isPlaying, setIsPlaying] = useState(false);
+  const [currentTime, setCurrentTime] = useState(0);
+  const [duration, setDuration] = useState(100);
+  const [volume, setVolume] = useState(1);
+  const [isMuted, setIsMuted] = useState(false);
+  const [isSaving, setIsSaving] = useState(false);
 
   useEffect(() => {
     const check = () => setIsMobile(window.innerWidth < 768);
@@ -57,6 +60,15 @@ export const Workspace = () => {
 
   const toggleLayoutMode = () => {
     setLayoutMode(prev => prev === 'stacked' ? 'floating' : 'stacked');
+  };
+
+  const handlePlayPause = () => setIsPlaying(!isPlaying);
+  const handleSeek = (e) => setCurrentTime(Number(e.target.value));
+  const handleVolumeChange = (e) => setVolume(Number(e.target.value));
+  const handleToggleMute = () => setIsMuted(!isMuted);
+  const handleSave = () => {
+    setIsSaving(true);
+    setTimeout(() => setIsSaving(false), 2000);
   };
 
   // Get floating panels (those that have been dragged out)
@@ -92,48 +104,45 @@ export const Workspace = () => {
   };
 
   return (
-    <div className="relative w-full h-screen bg-[#0a0a0c] overflow-hidden">
-      {/* Header */}
-      <Header 
+    <div className="h-screen flex flex-col bg-[#0a0a0c]">
+      {/* Top Toolbar */}
+      <TopToolbar 
         user={null}
-        isSaving={false}
-        onSave={() => {}}
-        volume={1}
-        onVolumeChange={() => {}}
-        isMuted={false}
-        onToggleMute={() => {}}
+        isSaving={isSaving}
+        onSave={handleSave}
+        volume={volume}
+        onVolumeChange={handleVolumeChange}
+        isMuted={isMuted}
+        onToggleMute={handleToggleMute}
+      />
+      
+      <div className="flex-1 flex">
+        {/* Left Toolbar */}
+        <LeftToolbar />
+        
+        {/* Center Canvas */}
+        <div className="flex-1 flex items-center justify-center p-4">
+          <div className="relative bg-white rounded-lg shadow-2xl">
+            <DrawingCanvas />
+          </div>
+        </div>
+        
+        {/* Right Panels */}
+        <RightPanel />
+      </div>
+      
+      {/* Bottom Status Bar */}
+      <BottomBar 
+        isPlaying={isPlaying}
+        onPlayPause={handlePlayPause}
+        currentTime={currentTime}
+        duration={duration}
+        onSeek={handleSeek}
+        volume={volume}
+        onVolumeChange={handleVolumeChange}
       />
 
-      {/* Canvas takes full screen */}
-      <div className="absolute inset-0">
-        <DrawingCanvas />
-      </div>
-
-      {/* Layout Mode Toggle */}
-      <div className="fixed top-4 right-4 z-50">
-        <button
-          onClick={toggleLayoutMode}
-          className="p-3 bg-gray-900/80 backdrop-blur-lg border border-white/10 rounded-lg text-gray-300 hover:text-white transition-all duration-200"
-          title={`Switch to ${layoutMode === 'stacked' ? 'floating' : 'stacked'} layout`}
-        >
-          {layoutMode === 'stacked' ? <Icons.LayoutGrid size={20} /> : <Icons.LayoutPanelTop size={20} />}
-        </button>
-      </div>
-
-      {/* Stacked Layout (Desktop) */}
-      {!isMobile && layoutMode === 'stacked' && (
-        <LeftToolbarStack />
-      )}
-
-      {/* Mobile Bottom Toolbar */}
-      {isMobile && (
-        <MobileBottomToolbar />
-      )}
-
-      {/* Floating Panels (Only in floating mode) */}
-      {layoutMode === 'floating' && renderFloatingPanels()}
-
-      {/* Sonification Mode Panel (Always on top) */}
+      {/* Floating Sonification Panel */}
       <div className="fixed top-4 right-4 z-40">
         <SonificationModePanel />
       </div>
