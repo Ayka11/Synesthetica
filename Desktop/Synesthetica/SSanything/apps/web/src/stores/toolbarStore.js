@@ -16,12 +16,12 @@ export const useToolbarStore = create(
       // Layout management
       layoutMode: 'stacked', // 'stacked' | 'floating'
       
-      // Panel management
+      // Panel management with smart default positions
       panels: {
-        color: { id: 'color', position: { x: 20, y: 80 }, size: { width: 340, height: 'auto' }, collapsed: false, zIndex: 1000, visible: true, docked: true },
-        brush: { id: 'brush', position: { x: 380, y: 80 }, size: { width: 340, height: 'auto' }, collapsed: false, zIndex: 1000, visible: true, docked: true },
-        sound: { id: 'sound', position: { x: 740, y: 80 }, size: { width: 340, height: 'auto' }, collapsed: false, zIndex: 1000, visible: true, docked: true },
-        tools: { id: 'tools', position: { x: 1100, y: 80 }, size: { width: 300, height: 'auto' }, collapsed: false, zIndex: 1000, visible: true, docked: true },
+        color: { id: 'color', position: { x: 20, y: 20 }, size: { width: 340, height: 'auto' }, collapsed: false, zIndex: 1000, visible: true, docked: true },
+        brush: { id: 'brush', position: { x: window.innerWidth - 360, y: 20 }, size: { width: 340, height: 'auto' }, collapsed: false, zIndex: 1000, visible: true, docked: true },
+        sound: { id: 'sound', position: { x: window.innerWidth - 360, y: 300 }, size: { width: 340, height: 'auto' }, collapsed: false, zIndex: 1000, visible: true, docked: true },
+        tools: { id: 'tools', position: { x: 20, y: 300 }, size: { width: 300, height: 'auto' }, collapsed: false, zIndex: 1000, visible: true, docked: true },
       },
 
       setLayoutMode: (mode) => set({ layoutMode: mode }),
@@ -137,6 +137,20 @@ export const useToolbarStore = create(
       setExpandedSections: (sections) => set({ expandedSections: sections }),
 
       // Actions
+      autoArrangePanels: () => {
+        const screenWidth = window.innerWidth;
+        const screenHeight = window.innerHeight;
+        
+        set({
+          panels: {
+            color: { id: 'color', position: { x: 20, y: 20 }, size: { width: 340, height: 'auto' }, collapsed: false, zIndex: 1000, visible: true, docked: true },
+            brush: { id: 'brush', position: { x: screenWidth - 360, y: 20 }, size: { width: 340, height: 'auto' }, collapsed: false, zIndex: 1000, visible: true, docked: true },
+            sound: { id: 'sound', position: { x: screenWidth - 360, y: 300 }, size: { width: 340, height: 'auto' }, collapsed: false, zIndex: 1000, visible: true, docked: true },
+            tools: { id: 'tools', position: { x: 20, y: 300 }, size: { width: 300, height: 'auto' }, collapsed: false, zIndex: 1000, visible: true, docked: true },
+          },
+        });
+      },
+
       resetAllPanels: () =>
         set({
           panels: {
