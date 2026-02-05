@@ -19,8 +19,8 @@ export const useToolbarStore = create(
       // Panel management with smart default positions
       panels: {
         color: { id: 'color', position: { x: 20, y: 20 }, size: { width: 340, height: 'auto' }, collapsed: false, zIndex: 1000, visible: true, docked: true },
-        brush: { id: 'brush', position: { x: window.innerWidth - 360, y: 20 }, size: { width: 340, height: 'auto' }, collapsed: false, zIndex: 1000, visible: true, docked: true },
-        sound: { id: 'sound', position: { x: window.innerWidth - 360, y: 300 }, size: { width: 340, height: 'auto' }, collapsed: false, zIndex: 1000, visible: true, docked: true },
+        brush: { id: 'brush', position: { x: 1000, y: 20 }, size: { width: 340, height: 'auto' }, collapsed: false, zIndex: 1000, visible: true, docked: true },
+        sound: { id: 'sound', position: { x: 1000, y: 300 }, size: { width: 340, height: 'auto' }, collapsed: false, zIndex: 1000, visible: true, docked: true },
         tools: { id: 'tools', position: { x: 20, y: 300 }, size: { width: 300, height: 'auto' }, collapsed: false, zIndex: 1000, visible: true, docked: true },
       },
 
@@ -138,8 +138,9 @@ export const useToolbarStore = create(
 
       // Actions
       autoArrangePanels: () => {
-        const screenWidth = window.innerWidth;
-        const screenHeight = window.innerHeight;
+        // Safe window access with fallback
+        const screenWidth = typeof window !== 'undefined' ? window.innerWidth : 1920;
+        const screenHeight = typeof window !== 'undefined' ? window.innerHeight : 1080;
         
         set({
           panels: {
