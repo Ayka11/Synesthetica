@@ -234,7 +234,13 @@ export const ClientOnly: React.FC<ClientOnlyProps> = ({ loader }) => {
     setIsMounted(true);
   }, []);
 
-  if (!isMounted) return null;
+  if (!isMounted) {
+    return (
+      <div style={{ padding: 16, color: '#959697', fontFamily: 'system-ui, sans-serif' }}>
+        Loading…
+      </div>
+    );
+  }
 
   return (
     <ErrorBoundaryWrapper>

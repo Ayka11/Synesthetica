@@ -192,6 +192,58 @@ export const SOLAR_FLARE_PALETTE = {
   ]
 };
 
+// Extended Solar Palettes for artistic variations
+export const EXTENDED_SOLAR_PALETTES = {
+  coreSolar: {
+    title: "Core Solar Flare",
+    data: SOLAR_FLARE_PALETTE.data,
+  },
+  ukiyoE: {
+    title: "Ukiyo-e Harmony",
+    data: [
+      { hex: '#2e2e38', name: 'Midnight Indigo', freq: 65.41, note: 'C2' },
+      { hex: '#4a6078', name: 'Steel River', freq: 146.83, note: 'D3' },
+      { hex: '#8a9bb5', name: 'Periwinkle Mist', freq: 349.23, note: 'F4' },
+      { hex: '#d9c3a5', name: 'Rice Paper', freq: 440.00, note: 'A4' },
+      { hex: '#e8c39e', name: 'Pale Peach Glow', freq: 493.88, note: 'B4' },
+      { hex: '#c94b35', name: 'Cinnabar Flame', freq: 415.30, note: 'G#4' },
+      { hex: '#a63f2e', name: 'Vermilion Depth', freq: 369.99, note: 'F#4' },
+      { hex: '#5e8c61', name: 'Pine Shadow', freq: 329.63, note: 'E4' },
+    ],
+  },
+  monetGarden: {
+    title: "Monet Water Garden",
+    data: [
+      { hex: '#a8d5e2', name: 'Sky Reflection', freq: 880.00, note: 'A5' },
+      { hex: '#7db2c7', name: 'Lily Pond Blue', freq: 392.00, note: 'G4' },
+      { hex: '#c7d9b0', name: 'Soft Willow Green', freq: 659.25, note: 'E5' },
+      { hex: '#e0c9a6', name: 'Sunlit Path', freq: 493.88, note: 'B4' },
+      { hex: '#f4e4bc', name: 'Golden Hour', freq: 523.25, note: 'C5' },
+      { hex: '#d9826b', name: 'Poppy Warmth', freq: 440.00, note: 'A4' },
+      { hex: '#b5654d', name: 'Earth Shadow', freq: 369.99, note: 'F#4' },
+      { hex: '#8b7355', name: 'Clay Brown', freq: 293.66, note: 'D4' },
+    ],
+  },
+  cyberNeon: {
+    title: "Cyber Neon Pulse",
+    data: [
+      { hex: '#0d001a', name: 'Void Black', freq: 32.70, note: 'C1' },
+      { hex: '#ff00aa', name: 'Magenta Surge', freq: 880.00, note: 'A5' },
+      { hex: '#00ffff', name: 'Cyan Blade', freq: 1046.50, note: 'C6' },
+      { hex: '#ffea00', name: 'Acid Yellow', freq: 659.25, note: 'E5' },
+    ],
+  },
+  auroraVeil: {
+    title: "Aurora Veil",
+    data: [
+      { hex: '#0a1628', name: 'Deep Night', freq: 27.50, note: 'A0' },
+      { hex: '#1e3a5f', name: 'Arctic Blue', freq: 49.00, note: 'G1' },
+      { hex: '#4a6741', name: 'Northern Green', freq: 61.74, note: 'B1' },
+      { hex: '#7b68ee', name: 'Electric Indigo', freq: 130.81, note: 'C3' },
+    ],
+  },
+};
+
 // Original palettes for backward compatibility
 export const PALETTES = [
   {
@@ -250,6 +302,96 @@ export const getFrequencyFromHex = (hex) => {
   const b = parseInt(hex.slice(5, 7), 16);
   const brightness = (r + g + b) / 3;
   return 200 + (brightness / 255) * 600;
+};
+
+// Enhanced frequency calculation for color wheel
+export const getFrequencyFromHsl = (h, s, l) => {
+  // Map hue to frequency (0-360 degrees -> 200-2000Hz)
+  const baseFreq = 200 + (h / 360) * 1800;
+  
+  // Adjust for saturation and lightness
+  const saturationFactor = 0.5 + (s / 100) * 0.5;
+  const lightnessFactor = 0.3 + (l / 100) * 0.7;
+  
+  return baseFreq * saturationFactor * lightnessFactor;
+};
+
+// Convert HSL to RGB for color wheel
+export const hslToRgb = (h, s, l) => {
+  h = h / 360;
+  s = s / 100;
+  l = l / 100;
+
+  let r, g, b;
+
+  if (s === 0) {
+    r = g = b = l;
+  } else {
+    const hue2rgb = (p, q, t) => {
+      if (t < 0) t += 1;
+      if (t > 1) t -= 1;
+      if (t < 1/6) return p + (q - p) * 6 * t;
+      if (t < 1/2) return q;
+      if (t < 2/3) return p + (q - p) * (2/3 - t) * 6;
+      return p;
+    };
+
+    const q = l < 0.5 ? l * (1 + s) : l + s - l * s;
+    const p = 2 * l - q;
+    r = hue2rgb(p, q, h + 1/3);
+    g = hue2rgb(p, q, h);
+    b = hue2rgb(p, q, h - 1/3);
+  }
+
+  return {
+    r: Math.round(r * 255),
+    g: Math.round(g * 255),
+    b: Math.round(b * 255)
+  };
+};
+
+// Convert HSL to Hex
+export const hslToHex = (h, s, l) => {
+  const { r, g, b } = hslToRgb(h, s, l);
+  
+  const toHex = (x) => {
+    const hex = Math.round(x).toString(16);
+    return hex.length === 1 ? '0' + hex : hex;
+  };
+
+  return `#${toHex(r)}${toHex(g)}${toHex(b)}`;
+};
+
+// Get musical note from frequency with enhanced accuracy
+export const getNoteFromFrequency = (frequency) => {
+  const noteNames = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
+  const a4 = 440;
+  const semitones = 12 * Math.log2(frequency / a4);
+  const noteIndex = Math.round(semitones) % 12;
+  const octave = Math.floor((semitones + 57) / 12);
+  return `${noteNames[noteIndex < 0 ? noteIndex + 12 : noteIndex]}${octave}`;
+};
+
+// Get octave information from frequency
+export const getOctaveFromFrequency = (frequency) => {
+  const a4 = 440;
+  const semitones = 12 * Math.log2(frequency / a4);
+  return Math.floor((semitones + 57) / 12);
+};
+
+// Get frequency range for an octave
+export const getOctaveFrequencyRange = (octave) => {
+  const a4 = 440;
+  const c0 = a4 * Math.pow(2, -4.75); // C0 frequency
+  const octaveStartFreq = c0 * Math.pow(2, octave);
+  const octaveEndFreq = c0 * Math.pow(2, octave + 1);
+  
+  return {
+    start: octaveStartFreq,
+    end: octaveEndFreq,
+    startNote: 'C' + octave,
+    endNote: 'B' + octave
+  };
 };
 
 export const getClosestNote = (frequency) => {

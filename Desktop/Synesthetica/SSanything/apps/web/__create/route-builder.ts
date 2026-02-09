@@ -1,6 +1,6 @@
 import { readdir, stat } from 'node:fs/promises';
 import { join } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { Hono } from 'hono';
 import type { Handler } from 'hono/types';
 import updatedFetch from '../src/__create/fetch';
@@ -36,7 +36,7 @@ async function findRouteFiles(dir: string): Promise<string[]> {
         routes = routes.concat(await findRouteFiles(filePath));
       } else if (file === 'route.js') {
         // Handle root route.js specially
-        if (filePath === join(__dirname, 'route.js')) {
+        if (filePath === join(__apiDir, 'route.js')) {
           routes.unshift(filePath); // Add to beginning of array
         } else {
           routes.push(filePath);
@@ -90,7 +90,8 @@ async function registerRoutes() {
   for (const routeFile of routeFiles) {
     try {
       const normalizedRouteFile = normalizePath(routeFile);
-      const route = await import(/* @vite-ignore */ normalizedRouteFile);
+      const routeFileUrl = pathToFileURL(routeFile).href;
+      const route = await import(/* @vite-ignore */ routeFileUrl);
 
       const methods = ['GET', 'POST', 'PUT', 'DELETE', 'PATCH'];
       for (const method of methods) {

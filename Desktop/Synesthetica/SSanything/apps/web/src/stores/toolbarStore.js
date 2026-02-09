@@ -1,5 +1,9 @@
 import { create } from 'zustand';
 import { persist, createJSONStorage } from 'zustand/middleware';
+import { getFrequencyFromHex, getNoteFromFrequency as getNoteFromFrequencyFromPalettes } from '../constants/palettes.js';
+
+export const getFrequencyFromColor = (hex) => getFrequencyFromHex(hex);
+export const getNoteFromFrequency = (frequency) => getNoteFromFrequencyFromPalettes(frequency);
 
 // Debounce utility
 const debounce = (fn, delay) => {
@@ -10,19 +14,46 @@ const debounce = (fn, delay) => {
   };
 };
 
+const noopStorage = {
+  getItem: () => null,
+  setItem: () => {},
+  removeItem: () => {},
+};
+
+const getDefaultPanelsForViewport = (viewport) => {
+  const width = viewport?.width ?? (typeof window !== 'undefined' ? window.innerWidth : 1920);
+  const height = viewport?.height ?? (typeof window !== 'undefined' ? window.innerHeight : 1080);
+
+  const padding = 16;
+  const top = padding;
+  const left = padding;
+  const headerOffset = 64;
+
+  const panelWidth = width < 1280 ? 300 : 340;
+  const toolsWidth = width < 1280 ? 280 : 300;
+
+  const rightX = Math.max(left, width - panelWidth - padding);
+  const bottomY = Math.max(top + headerOffset + 220, height - 420);
+  const upperY = top + headerOffset;
+
+  return {
+    color: { id: 'color', position: { x: left, y: upperY }, size: { width: panelWidth, height: 'auto' }, collapsed: false, zIndex: 1000, visible: true, docked: true },
+    brush: { id: 'brush', position: { x: rightX, y: upperY }, size: { width: panelWidth, height: 'auto' }, collapsed: false, zIndex: 1000, visible: true, docked: true },
+    sound: { id: 'sound', position: { x: rightX, y: bottomY }, size: { width: panelWidth, height: 'auto' }, collapsed: false, zIndex: 1000, visible: true, docked: true },
+    tools: { id: 'tools', position: { x: left, y: bottomY }, size: { width: toolsWidth, height: 'auto' }, collapsed: false, zIndex: 1000, visible: true, docked: true },
+  };
+};
+
 export const useToolbarStore = create(
   persist(
     (set, get) => ({
       // Layout management
-      layoutMode: 'stacked', // 'stacked' | 'floating'
+      layoutMode: 'floating', // 'stacked' | 'floating'
       
       // Panel management with smart default positions
-      panels: {
-        color: { id: 'color', position: { x: 20, y: 20 }, size: { width: 340, height: 'auto' }, collapsed: false, zIndex: 1000, visible: true, docked: true },
-        brush: { id: 'brush', position: { x: 1000, y: 20 }, size: { width: 340, height: 'auto' }, collapsed: false, zIndex: 1000, visible: true, docked: true },
-        sound: { id: 'sound', position: { x: 1000, y: 300 }, size: { width: 340, height: 'auto' }, collapsed: false, zIndex: 1000, visible: true, docked: true },
-        tools: { id: 'tools', position: { x: 20, y: 300 }, size: { width: 300, height: 'auto' }, collapsed: false, zIndex: 1000, visible: true, docked: true },
-      },
+      panels: getDefaultPanelsForViewport(),
+
+      getDefaultPanelsForViewport,
 
       setLayoutMode: (mode) => set({ layoutMode: mode }),
       
@@ -105,13 +136,31 @@ export const useToolbarStore = create(
       brushSize: 16,
       setBrushSize: (size) => set({ brushSize: Math.max(1, Math.min(128, size)) }),
 
-      soundEnabled: false,
+      soundEnabled: true,
       toggleSoundEnabled: () => set({ soundEnabled: !get().soundEnabled }),
 
       masterVolume: 0.5,
       setMasterVolume: (volume) => set({ masterVolume: Math.max(0, Math.min(1, volume)) }),
 
-      sonificationMode: 'off',
+      // Visual zoom for painting accuracy (1x-3x range)
+      visualZoom: 1,
+      setVisualZoom: (zoom) => set({ visualZoom: Math.max(1, Math.min(3, zoom)) }),
+
+      // Sonification duration settings (in seconds)
+      sonificationDurations: {
+        simple: 60,        // 1 minute default (30s-2min range)
+        timeline: 180,    // 3 minutes default (1-5min range)
+        colorfield: 300,  // 5 minutes default (2-8min range)
+        harmonic: 240     // 4 minutes default (1.5-6min range)
+      },
+      setSonificationDuration: (mode, duration) => set((s) => ({
+        sonificationDurations: {
+          ...s.sonificationDurations,
+          [mode]: duration
+        }
+      })),
+
+      sonificationMode: 'simple',
       setSonificationMode: (mode) => set({ sonificationMode: mode }),
 
       currentInstrument: 'piano',
@@ -123,7 +172,13 @@ export const useToolbarStore = create(
         sustain: 0.7,
         release: 0.3,
       },
-      setADSR: (adsr) => set({ adsr }),
+      setADSR: (adsr) =>
+        set((s) => ({
+          adsr: {
+            ...s.adsr,
+            ...adsr,
+          },
+        })),
 
       // UI state
       favoritePalettes: [],
@@ -137,30 +192,13 @@ export const useToolbarStore = create(
       setExpandedSections: (sections) => set({ expandedSections: sections }),
 
       // Actions
-      autoArrangePanels: () => {
-        // Safe window access with fallback
-        const screenWidth = typeof window !== 'undefined' ? window.innerWidth : 1920;
-        const screenHeight = typeof window !== 'undefined' ? window.innerHeight : 1080;
-        
-        set({
-          panels: {
-            color: { id: 'color', position: { x: 20, y: 20 }, size: { width: 340, height: 'auto' }, collapsed: false, zIndex: 1000, visible: true, docked: true },
-            brush: { id: 'brush', position: { x: screenWidth - 360, y: 20 }, size: { width: 340, height: 'auto' }, collapsed: false, zIndex: 1000, visible: true, docked: true },
-            sound: { id: 'sound', position: { x: screenWidth - 360, y: 300 }, size: { width: 340, height: 'auto' }, collapsed: false, zIndex: 1000, visible: true, docked: true },
-            tools: { id: 'tools', position: { x: 20, y: 300 }, size: { width: 300, height: 'auto' }, collapsed: false, zIndex: 1000, visible: true, docked: true },
-          },
-        });
+      autoArrangePanels: (viewport) => {
+        const defaults = get().getDefaultPanelsForViewport(viewport);
+        set({ panels: defaults });
       },
 
       resetAllPanels: () =>
-        set({
-          panels: {
-            color: { id: 'color', position: { x: 20, y: 80 }, size: { width: 340, height: 'auto' }, collapsed: false, zIndex: 1000, visible: true },
-            brush: { id: 'brush', position: { x: 380, y: 80 }, size: { width: 340, height: 'auto' }, collapsed: false, zIndex: 1000, visible: true },
-            sound: { id: 'sound', position: { x: 740, y: 80 }, size: { width: 340, height: 'auto' }, collapsed: false, zIndex: 1000, visible: true },
-            tools: { id: 'tools', position: { x: 1100, y: 80 }, size: { width: 300, height: 'auto' }, collapsed: false, zIndex: 1000, visible: true },
-          },
-        }),
+        set({ panels: get().getDefaultPanelsForViewport() }),
     }),
     {
       name: 'toolbar-store',
@@ -172,6 +210,8 @@ export const useToolbarStore = create(
         brushSize: state.brushSize,
         soundEnabled: state.soundEnabled,
         masterVolume: state.masterVolume,
+        visualZoom: state.visualZoom,
+        sonificationDurations: state.sonificationDurations,
         sonificationMode: state.sonificationMode,
         currentInstrument: state.currentInstrument,
         adsr: state.adsr,
@@ -179,7 +219,10 @@ export const useToolbarStore = create(
         favoriteBrushes: state.favoriteBrushes,
       }),
       version: 1,
-      storage: createJSONStorage(() => localStorage),
+      storage:
+        createJSONStorage(() =>
+          (typeof window !== 'undefined' ? localStorage : noopStorage)
+        ),
     }
   )
 );

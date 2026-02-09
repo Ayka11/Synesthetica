@@ -1,11 +1,12 @@
-import React, { useState } from 'react';
+import React, { useState, useRef } from 'react';
 import { useToolbarStore } from '../../stores/toolbarStore';
 import * as Icons from 'lucide-react';
+import { Tooltip } from '../ui/Tooltip';
+import { useDirectAudioPlayback } from '../../hooks/useDirectAudioPlayback';
+import { useCanvas } from '../../contexts/CanvasContext';
 
 export const SoundPanel = () => {
   const {
-    soundEnabled,
-    toggleSoundEnabled,
     masterVolume,
     setMasterVolume,
     sonificationMode,
@@ -14,12 +15,28 @@ export const SoundPanel = () => {
     setCurrentInstrument,
     adsr,
     setADSR,
+    sonificationDurations,
+    setSonificationDuration,
   } = useToolbarStore();
   
-  const [isPlaying, setIsPlaying] = useState(false);
+  // Get canvas ref from context
+  const canvasRef = useCanvas();
+  
+  // Use direct audio playback hook
+  const { 
+    isPlaying, 
+    currentTime, 
+    duration, 
+    playSound, 
+    stopPlayback 
+  } = useDirectAudioPlayback(
+    canvasRef, 
+    sonificationMode, 
+    currentInstrument, 
+    masterVolume, 
+    adsr
+  );
   const SynthIcon = Icons.AudioWaveform || Icons.Music2 || Icons.Music;
-  const Volume2Icon = Icons.Volume2 || Icons.Volume;
-  const VolumeXIcon = Icons.VolumeX || Icons.VolumeOff;
   const PauseIcon = Icons.Pause;
   const PlayIcon = Icons.Play;
   const SettingsIcon = Icons.Settings;
@@ -42,177 +59,148 @@ export const SoundPanel = () => {
     { id: 'harmonic', name: 'Harmonic', description: 'Multi-tone harmony' }
   ];
 
-  const handlePlayPause = () => {
-    setIsPlaying(!isPlaying);
-    // Here you would trigger actual audio playback
+  const handlePlayPause = async () => {
+    try {
+      if (isPlaying) {
+        stopPlayback();
+      } else {
+        await playSound();
+      }
+    } catch (error) {
+      console.error('Error with audio playback:', error);
+    }
+  };
+
+  // Helper functions for duration control
+  const formatDuration = (seconds) => {
+    const minutes = Math.floor(seconds / 60);
+    const remainingSeconds = seconds % 60;
+    return `${minutes}:${remainingSeconds.toString().padStart(2, '0')}`;
+  };
+
+  const getDurationRange = (mode) => {
+    switch (mode) {
+      case 'simple':
+        return { min: 30, max: 120 };  // 30s - 2min
+      case 'timeline':
+        return { min: 60, max: 300 };  // 1min - 5min
+      case 'colorfield':
+        return { min: 120, max: 480 }; // 2min - 8min
+      case 'harmonic':
+        return { min: 90, max: 360 };  // 1.5min - 6min
+      default:
+        return { min: 60, max: 180 };  // 1min - 3min default
+    }
   };
 
   return (
     <div className="space-y-4">
-      {/* Sound Toggle */}
-      <div className="mb-4">
-        <button
-          onClick={toggleSoundEnabled}
-          className={`
-            w-full p-3 rounded-lg border-2 transition-all flex items-center justify-between
-            ${soundEnabled
-              ? 'border-green-500/30 bg-green-500/10 hover:bg-green-500/20'
-              : 'border-red-500/30 bg-red-500/10 hover:bg-red-500/20'
-            }
-          `}
-        >
-          <div className="flex items-center gap-2">
-            {soundEnabled ? (
-              <Volume2Icon className="text-green-400" size={18} />
-            ) : (
-              <VolumeXIcon className="text-red-400" size={18} />
-            )}
-            <span className={`text-sm font-medium ${soundEnabled ? 'text-green-400' : 'text-red-400'}`}>
-              {soundEnabled ? 'Sound Enabled' : 'Sound Disabled'}
-            </span>
-          </div>
-          <div className={`w-12 h-6 rounded-full transition-colors ${
-            soundEnabled ? 'bg-green-500' : 'bg-red-500'
-          }`}>
-            <div
-              className={`w-5 h-5 bg-white rounded-full transition-transform ${
-                soundEnabled ? 'translate-x-6' : 'translate-x-0.5'
-              }`}
-            />
-          </div>
-        </button>
+      {/* Volume Control */}
+      <div className="mb-4 space-y-2">
+        <div className="flex items-center justify-between">
+          <label className="text-xs font-semibold text-white/70 uppercase tracking-wider">
+            Volume
+          </label>
+          <span className="text-xs text-white/50 font-mono bg-white/10 px-2 py-1 rounded">
+            {Math.round(masterVolume * 100)}%
+          </span>
+        </div>
+        <Tooltip content="Master volume control">
+        <input
+          type="range"
+          min="0"
+          max="1"
+          step="0.01"
+          value={masterVolume}
+          onChange={(e) => setMasterVolume(parseFloat(e.target.value))}
+          className="w-full h-2 bg-white/10 rounded-lg appearance-none cursor-pointer accent-green-500"
+        />
+      </Tooltip>
       </div>
 
-      {/* Volume Control */}
-      {soundEnabled && (
-        <div className="mb-4 space-y-2">
-          <div className="flex items-center justify-between">
-            <label className="text-xs font-semibold text-white/70 uppercase tracking-wider">
-              Volume
-            </label>
-            <span className="text-xs text-white/50 font-mono bg-white/10 px-2 py-1 rounded">
-              {Math.round(masterVolume * 100)}%
-            </span>
-          </div>
-          <input
-            type="range"
-            min="0"
-            max="1"
-            step="0.01"
-            value={masterVolume}
-            onChange={(e) => setMasterVolume(parseFloat(e.target.value))}
-            className="w-full h-2 bg-white/10 rounded-lg appearance-none cursor-pointer accent-green-500"
-          />
-        </div>
-      )}
-
       {/* Instrument Selection */}
-      {soundEnabled && (
-        <div className="mb-4">
-          <h3 className="text-xs font-semibold text-white/70 uppercase tracking-wider mb-2">
-            Instrument
-          </h3>
+      <div className="mb-4">
+        <h3 className="text-xs font-semibold text-white/70 uppercase tracking-wider mb-2">
+          Instrument
+        </h3>
           <div className="grid grid-cols-3 gap-2">
             {instruments.map((instrument) => (
-              <button
-                key={instrument.id}
-                onClick={() => setCurrentInstrument(instrument.id)}
-                className={`
-                  p-2 rounded-lg border-2 transition-all hover:scale-105 active:scale-95 flex flex-col items-center gap-1
-                  ${currentInstrument === instrument.id
-                    ? 'border-indigo-500 bg-indigo-500/20 shadow-lg shadow-indigo-500/30'
-                    : 'border-white/20 hover:border-white/40 bg-white/5'
-                  }
-                `}
-                title={instrument.description}
-              >
-                {(() => {
-                  const InstrumentIcon = instrument.icon || FallbackInstrumentIcon;
-                  return <InstrumentIcon size={16} />;
-                })()}
-                <span className="text-xs text-white/80">{instrument.name}</span>
-              </button>
+              <Tooltip key={instrument.id} content={instrument.description}>
+                <button
+                  onClick={() => setCurrentInstrument(instrument.id)}
+                  className={`
+                    p-2 rounded-lg border-2 transition-all hover:scale-105 active:scale-95 flex flex-col items-center gap-1
+                    ${currentInstrument === instrument.id
+                      ? 'border-indigo-500 bg-indigo-500/20 shadow-lg shadow-indigo-500/30'
+                      : 'border-white/20 hover:border-white/40 bg-white/5'
+                    }
+                  `}
+                >
+                  {(() => {
+                    const InstrumentIcon = instrument.icon || FallbackInstrumentIcon;
+                    return <InstrumentIcon size={16} />;
+                  })()}
+                  <span className="text-xs text-white/80">{instrument.name}</span>
+                </button>
+              </Tooltip>
             ))}
           </div>
         </div>
-      )}
 
-      {/* ADSR Envelope */}
-      {soundEnabled && (
-        <div className="mb-4">
-          <h3 className="text-xs font-semibold text-white/70 uppercase tracking-wider mb-2">
-            ADSR Envelope
-          </h3>
-          <div className="space-y-3">
-            <div>
-              <div className="flex items-center justify-between mb-1">
-                <label className="text-xs text-white/60">Attack</label>
-                <span className="text-xs text-white/40 font-mono">{(adsr.attack || 0).toFixed(2)}s</span>
-              </div>
-              <input
-                type="range"
-                min="0"
-                max="2"
-                step="0.01"
-                value={adsr.attack !== null ? adsr.attack : 0}
-                onChange={(e) => setADSR({ attack: parseFloat(e.target.value) })}
-                className="w-full h-1 bg-white/10 rounded-lg appearance-none cursor-pointer accent-indigo-500"
-              />
-            </div>
-
-            <div>
-              <div className="flex items-center justify-between mb-1">
-                <label className="text-xs text-white/60">Decay</label>
-                <span className="text-xs text-white/40 font-mono">{adsr.decay !== null ? adsr.decay.toFixed(2) : '0.00'}s</span>
-              </div>
-              <input
-                type="range"
-                min="0"
-                max="2"
-                step="0.01"
-                value={adsr.decay !== null ? adsr.decay : 0}
-                onChange={(e) => setADSR({ decay: parseFloat(e.target.value) })}
-                className="w-full h-1 bg-white/10 rounded-lg appearance-none cursor-pointer accent-indigo-500"
-              />
-            </div>
-
-            <div>
-              <div className="flex items-center justify-between mb-1">
-                <label className="text-xs text-white/60">Sustain</label>
-                <span className="text-xs text-white/40 font-mono">{Math.round(adsr.sustain * 100)}%</span>
-              </div>
-              <input
-                type="range"
-                min="0"
-                max="1"
-                step="0.01"
-                value={adsr.sustain !== null ? adsr.sustain : 0}
-                onChange={(e) => setADSR({ sustain: parseFloat(e.target.value) })}
-                className="w-full h-1 bg-white/10 rounded-lg appearance-none cursor-pointer accent-indigo-500"
-              />
-            </div>
-
-            <div>
-              <div className="flex items-center justify-between mb-1">
-                <label className="text-xs text-white/60">Release</label>
-                <span className="text-xs text-white/40 font-mono">{adsr.release !== null ? adsr.release.toFixed(2) : '0.00'}s</span>
-              </div>
-              <input
-                type="range"
-                min="0"
-                max="5"
-                step="0.01"
-                value={adsr.release !== null ? adsr.release : 0}
-                onChange={(e) => setADSR({ release: parseFloat(e.target.value) })}
-                className="w-full h-1 bg-white/10 rounded-lg appearance-none cursor-pointer accent-indigo-500"
-              />
-            </div>
+      {/* Sonification Mode */}
+      <div className="mb-4">
+        <h3 className="text-xs font-semibold text-white/70 uppercase tracking-wider mb-2">
+          Sonification Mode
+        </h3>
+        <div className="grid grid-cols-2 gap-2">
+            {sonificationModes.map((mode) => (
+              <Tooltip key={mode.id} content={mode.description}>
+                <button
+                  onClick={() => setSonificationMode(mode.id)}
+                  className={
+                    `p-2 rounded-lg border-2 transition-all text-left ` +
+                    (sonificationMode === mode.id
+                      ? 'border-indigo-500 bg-indigo-500/20 shadow-lg shadow-indigo-500/20'
+                      : 'border-white/20 hover:border-white/40 bg-white/5')
+                  }
+                >
+                  <div className="text-xs text-white/80 font-medium">{mode.name}</div>
+                  <div className="text-[10px] text-white/50">{mode.description}</div>
+                </button>
+              </Tooltip>
+            ))}
           </div>
+      </div>
+
+      {/* Duration Control */}
+      <div className="mb-4">
+        <div className="flex items-center justify-between mb-2">
+          <h3 className="text-xs font-semibold text-white/70 uppercase tracking-wider">
+            Duration
+          </h3>
+          <span className="text-xs text-white/50 font-mono bg-white/10 px-2 py-1 rounded">
+            {formatDuration(sonificationDurations[sonificationMode])}
+          </span>
         </div>
-      )}
+        <Tooltip content={`Set duration for ${sonificationMode} mode`}>
+          <input
+            type="range"
+            min={getDurationRange(sonificationMode).min}
+            max={getDurationRange(sonificationMode).max}
+            step="30"
+            value={sonificationDurations[sonificationMode]}
+            onChange={(e) => setSonificationDuration(sonificationMode, parseInt(e.target.value))}
+            className="w-full h-2 bg-white/10 rounded-lg appearance-none cursor-pointer accent-purple-500"
+          />
+        </Tooltip>
+        <div className="flex justify-between text-xs text-white/40 mt-1">
+          <span>{formatDuration(getDurationRange(sonificationMode).min)}</span>
+          <span>{formatDuration(getDurationRange(sonificationMode).max)}</span>
+        </div>
+      </div>
 
       {/* Audio Controls */}
-      {soundEnabled && (
+      <div className="space-y-3">
         <div className="flex gap-2">
           <button
             onClick={handlePlayPause}
@@ -236,7 +224,23 @@ export const SoundPanel = () => {
             <HeadphonesIcon size={14} className="text-white/60" />
           </button>
         </div>
-      )}
+
+        {/* Progress Indicator */}
+        {(isPlaying || currentTime > 0) && (
+          <div className="space-y-1">
+            <div className="flex items-center justify-between text-xs text-white/60">
+              <span>Canvas Audio</span>
+              <span>{formatDuration(currentTime)} / {formatDuration(duration)}</span>
+            </div>
+            <div className="w-full bg-white/10 rounded-full h-1.5 overflow-hidden">
+              <div 
+                className="h-full bg-gradient-to-r from-indigo-500 to-purple-500 transition-all duration-100"
+                style={{ width: `${duration > 0 ? (currentTime / duration) * 100 : 0}%` }}
+              />
+            </div>
+          </div>
+        )}
+      </div>
     </div>
   );
 };

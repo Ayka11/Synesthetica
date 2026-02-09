@@ -1,6 +1,8 @@
 import React, { useState } from 'react';
 import { useToolbarStore } from '../../stores/toolbarStore';
 import * as Icons from 'lucide-react';
+import { Tooltip } from '../ui/Tooltip';
+import { BrushPreview } from '../Canvas/BrushPreview';
 
 export const BrushPanel = () => {
   const {
@@ -35,47 +37,58 @@ export const BrushPanel = () => {
       {/* Brush Grid */}
       <div className="grid grid-cols-3 gap-3 mb-6">
         {brushes.map((brush) => (
-          <button
-            key={brush.id}
-            onClick={() => setSelectedBrush(brush.id)}
-            className={`
-              relative p-3 rounded-lg border-2 transition-all hover:scale-105 active:scale-95
-              ${selectedBrush === brush.id
-                ? 'border-indigo-500 bg-indigo-500/20 shadow-lg shadow-indigo-500/30'
-                : 'border-white/20 hover:border-white/40 bg-white/5'
-              }
-            `}
-            title={`${brush.name} - ${brush.description}`}
-          >
-            <div className="text-2xl mb-1">{brush.icon}</div>
-            <div className="text-xs font-medium text-white/80 truncate">{brush.name}</div>
-            <div className="text-[10px] text-white/50 truncate">{brush.timbre}</div>
-            
-            {/* Favorite Button */}
-            <span
-              role="button"
-              tabIndex={0}
-              onClick={(e) => {
-                e.stopPropagation();
-                storeToggleFavoriteBrush(brush.id);
-              }}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter' || e.key === ' ') {
-                  e.preventDefault();
-                  e.stopPropagation();
-                  storeToggleFavoriteBrush(brush.id);
+          <Tooltip key={brush.id} content={`${brush.name} - ${brush.description}`}>
+            <button
+              onClick={() => setSelectedBrush(brush.id)}
+              className={`
+                relative p-3 rounded-lg border-2 transition-all hover:scale-105 active:scale-95
+                ${selectedBrush === brush.id
+                  ? 'border-indigo-500 bg-indigo-500/20 shadow-lg shadow-indigo-500/30'
+                  : 'border-white/20 hover:border-white/40 bg-white/5'
                 }
-              }}
-              className="absolute top-1 right-1 p-1 rounded-full bg-black/20 hover:bg-black/40 transition-colors cursor-pointer"
-              aria-label={isFavorite(brush.id) ? 'Unfavorite brush' : 'Favorite brush'}
+              `}
             >
-              <Icons.Star 
-                size={10} 
-                className={isFavorite(brush.id) ? 'fill-yellow-400 text-yellow-400' : 'text-white/60'}
-              />
-            </span>
-          </button>
+              <div className="text-2xl mb-1">{brush.icon}</div>
+              <div className="text-xs font-medium text-white/80 truncate">{brush.name}</div>
+              <div className="text-[10px] text-white/50 truncate">{brush.timbre}</div>
+              
+              {/* Favorite Button */}
+              <Tooltip content={isFavorite(brush.id) ? 'Remove from favorites' : 'Add to favorites'}>
+                <span
+                  role="button"
+                  tabIndex={0}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    storeToggleFavoriteBrush(brush.id);
+                  }}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      e.stopPropagation();
+                      storeToggleFavoriteBrush(brush.id);
+                    }
+                  }}
+                  className="absolute top-1 right-1 p-1 rounded-full bg-black/20 hover:bg-black/40 transition-colors cursor-pointer"
+                  aria-label={isFavorite(brush.id) ? 'Unfavorite brush' : 'Favorite brush'}
+                >
+                  <Icons.Star 
+                    size={10} 
+                    className={isFavorite(brush.id) ? 'fill-yellow-400 text-yellow-400' : 'text-white/60'}
+                  />
+                </span>
+              </Tooltip>
+            </button>
+          </Tooltip>
         ))}
+      </div>
+
+      {/* Brush Preview */}
+      <div className="flex justify-center">
+        <BrushPreview
+          brushType={selectedBrush}
+          brushSize={brushSize}
+          color="#ff0000"
+        />
       </div>
 
       {/* Brush Size Control */}
@@ -89,6 +102,7 @@ export const BrushPanel = () => {
           </span>
         </div>
         
+        <Tooltip content="Adjust brush thickness">
         <input
           type="range"
           min="1"
@@ -97,6 +111,7 @@ export const BrushPanel = () => {
           onChange={(e) => setBrushSize(parseInt(e.target.value))}
           className="w-full h-2 bg-white/10 rounded-lg appearance-none cursor-pointer accent-indigo-500"
         />
+      </Tooltip>
         
         {/* Size Presets */}
         <div className="flex gap-2">

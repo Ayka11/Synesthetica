@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Save, Undo, Redo, Trash2, Download, Upload, Grid, Settings, LayoutGrid } from 'lucide-react';
+import { Save, Undo, Redo, Trash2, Download, Upload, Grid, Settings, LayoutGrid, LayoutDashboard, CreditCard, HelpCircle, AudioWaveform } from 'lucide-react';
 
 export const QuickActionsToolbar = ({ 
   onSave, 
@@ -8,7 +8,9 @@ export const QuickActionsToolbar = ({
   onClear, 
   onUpload, 
   onDownload,
-  onAutoArrange 
+  onAutoArrange,
+  onGenerateSound,
+  onToggleLayout
 }) => {
   const [isExpanded, setIsExpanded] = useState(false);
 
@@ -90,6 +92,48 @@ export const QuickActionsToolbar = ({
               >
                 <LayoutGrid size={16} />
               </button>
+
+              {onToggleLayout && (
+                <button
+                  onClick={onToggleLayout}
+                  className="p-2 rounded hover:bg-white/10 text-white/80 hover:text-white transition-colors"
+                  title="Toggle Layout"
+                >
+                  <LayoutDashboard size={16} />
+                </button>
+              )}
+
+              <button
+                onClick={onGenerateSound}
+                className="p-2 rounded hover:bg-white/10 text-white/80 hover:text-white transition-colors"
+                title="Generate Sound"
+              >
+                <AudioWaveform size={16} />
+              </button>
+
+              <div className="w-px h-6 bg-white/20 mx-1" />
+
+              <a
+                href="/dashboard"
+                className="p-2 rounded hover:bg-white/10 text-white/80 hover:text-white transition-colors"
+                title="Dashboard"
+              >
+                <LayoutDashboard size={16} />
+              </a>
+              <a
+                href="/pricing"
+                className="p-2 rounded hover:bg-white/10 text-white/80 hover:text-white transition-colors"
+                title="Pricing"
+              >
+                <CreditCard size={16} />
+              </a>
+              <a
+                href="/support"
+                className="p-2 rounded hover:bg-white/10 text-white/80 hover:text-white transition-colors"
+                title="Support"
+              >
+                <HelpCircle size={16} />
+              </a>
               
               <button
                 className="p-2 rounded hover:bg-white/10 text-white/80 hover:text-white transition-colors"

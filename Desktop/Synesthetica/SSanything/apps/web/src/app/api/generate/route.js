@@ -35,6 +35,17 @@ function createWavBuffer(sampleRate, samples) {
  * Basic MIDI generation helper (single track)
  */
 function createMidiBuffer(notes) {
+  const writeVlq = (value) => {
+    let v = Math.max(0, value | 0);
+    const bytes = [v & 0x7f];
+    v >>= 7;
+    while (v > 0) {
+      bytes.unshift((v & 0x7f) | 0x80);
+      v >>= 7;
+    }
+    return bytes;
+  };
+
   // Simple MIDI file structure: MThd + MTrk
   const header = Buffer.from([
     0x4d,
@@ -54,7 +65,16 @@ function createMidiBuffer(notes) {
   ]);
 
   const trackEvents = [];
-  let currentTime = 0;
+
+  trackEvents.push(
+    0x00,
+    0xff,
+    0x51,
+    0x03,
+    0x07,
+    0xa1,
+    0x20,
+  );
 
   // Simple conversion: each note is 480 ticks
   notes.forEach((note) => {
@@ -62,10 +82,7 @@ function createMidiBuffer(notes) {
     trackEvents.push(0x00); // delta time
     trackEvents.push(0x90, note.pitch, note.velocity);
     // Note Off
-    trackEvents.push(0x81, 0x70); // delta time (480 ticks in variable length - 0x81 0x70 is 240+ ticks? No, simplified delta)
-    // Actually MIDI variable length quantity is tricky. Let's use 0x83 0x60 for 480 ticks (128*3 + 96 = 480)
-    // For simplicity, let's use a small constant delta for now
-    trackEvents.push(0x83, 0x60);
+    trackEvents.push(...writeVlq(480));
     trackEvents.push(0x80, note.pitch, 0x00);
   });
 
@@ -81,20 +98,30 @@ function createMidiBuffer(notes) {
 }
 
 export async function POST(req) {
-  const [{ auth }, { default: sql }] = await Promise.all([
-    import('../../../auth.js'),
-    import('../utils/sql.js'),
-  ]);
-  const session = await auth();
-  const { imageData, width, height, isPro } = await req.json();
+  try {
+    const { imageData, width, height, isPro } = await req.json();
 
-  // imageData is expected to be RGBA Uint8ClampedArray sent as regular array
-  // Map pixels to frequencies
-  const sampleRate = 44100;
-  const durationPerColumn = 0.05; // 50ms per column
-  const totalSamples = Math.floor(width * durationPerColumn * sampleRate);
-  const audioSamples = new Float32Array(totalSamples);
-  const midiNotes = [];
+    if (!Array.isArray(imageData)) {
+      return Response.json({ error: 'Invalid imageData' }, { status: 400 });
+    }
+    if (!Number.isFinite(width) || !Number.isFinite(height) || width <= 0 || height <= 0) {
+      return Response.json({ error: 'Invalid dimensions' }, { status: 400 });
+    }
+
+    const maxPixels = 1024 * 1024;
+    if (width * height > maxPixels) {
+      return Response.json({ error: 'Image too large' }, { status: 413 });
+    }
+
+    if (imageData.length < width * height * 4) {
+      return Response.json({ error: 'Incomplete imageData' }, { status: 400 });
+    }
+
+    const sampleRate = 44100;
+    const durationPerColumn = 0.05;
+    const totalSamples = Math.floor(width * durationPerColumn * sampleRate);
+    const audioSamples = new Float32Array(totalSamples);
+    const midiNotes = [];
 
   // RGB -> Freq mapping (Logarithmic A0-C8)
   const getFreq = (r, g, b) => {
@@ -104,19 +131,19 @@ export async function POST(req) {
     return 27.5 * Math.pow(2, (intensity / 255) * 7.25); // ~7.25 octaves
   };
 
-  for (let x = 0; x < width; x++) {
-    const columnFrequencies = [];
-    for (let y = 0; y < height; y++) {
-      const idx = (y * width + x) * 4;
-      const r = imageData[idx];
-      const g = imageData[idx + 1];
-      const b = imageData[idx + 2];
-      const a = imageData[idx + 3];
-      if (a > 10) {
-        const freq = getFreq(r, g, b);
-        if (freq) columnFrequencies.push({ freq, size: (r + g + b) / 3 });
+    for (let x = 0; x < width; x++) {
+      const columnFrequencies = [];
+      for (let y = 0; y < height; y++) {
+        const idx = (y * width + x) * 4;
+        const r = imageData[idx];
+        const g = imageData[idx + 1];
+        const b = imageData[idx + 2];
+        const a = imageData[idx + 3];
+        if (a > 10) {
+          const freq = getFreq(r, g, b);
+          if (freq) columnFrequencies.push({ freq, size: (r + g + b) / 3 });
+        }
       }
-    }
 
     // Synthesize column
     const startIdx = Math.floor(x * durationPerColumn * sampleRate);
@@ -135,28 +162,30 @@ export async function POST(req) {
       audioSamples[i] = sample;
     }
 
-    if (isPro && columnFrequencies.length > 0) {
-      // Pick the most prominent frequency for MIDI
-      const best = columnFrequencies.reduce((prev, current) =>
-        prev.size > current.size ? prev : current,
-      );
-      const midiPitch = Math.round(12 * Math.log2(best.freq / 440) + 69);
-      midiNotes.push({
-        pitch: Math.max(0, Math.min(127, midiPitch)),
-        velocity: Math.floor((best.size / 255) * 127),
-      });
+      if (isPro && columnFrequencies.length > 0) {
+        const best = columnFrequencies.reduce((prev, current) =>
+          prev.size > current.size ? prev : current,
+        );
+        const midiPitch = Math.round(12 * Math.log2(best.freq / 440) + 69);
+        midiNotes.push({
+          pitch: Math.max(0, Math.min(127, midiPitch)),
+          velocity: Math.floor((best.size / 255) * 127),
+        });
+      }
     }
+
+    const wavBuffer = createWavBuffer(sampleRate, audioSamples);
+    const response = {
+      audio: wavBuffer.toString('base64'),
+    };
+
+    if (isPro) {
+      const midiBuffer = createMidiBuffer(midiNotes);
+      response.midi = midiBuffer.toString('base64');
+    }
+
+    return Response.json(response);
+  } catch (error) {
+    return Response.json({ error: 'Failed to generate sound' }, { status: 500 });
   }
-
-  const wavBuffer = createWavBuffer(sampleRate, audioSamples);
-  const response = {
-    audio: wavBuffer.toString("base64"),
-  };
-
-  if (isPro) {
-    const midiBuffer = createMidiBuffer(midiNotes);
-    response.midi = midiBuffer.toString("base64");
-  }
-
-  return Response.json(response);
 }
