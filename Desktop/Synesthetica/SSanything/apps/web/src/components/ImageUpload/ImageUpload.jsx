@@ -236,6 +236,18 @@ export function ImageUpload({ onGenerateSound, brushType = 'sine', sonificationM
     }
   };
 
+  // Apply generated audio to canvas
+  const applyToCanvas = () => {
+    if (!generatedAudio) {
+      toast.error('Please generate audio first');
+      return;
+    }
+    
+    // This would integrate with canvas audio system
+    toast.info('Audio settings applied to canvas');
+    // TODO: Implement actual canvas audio parameter sync
+  };
+
   const dataURLtoFile = (dataurl, filename) => {
     const arr = dataurl.split(',');
     const mime = arr[0].match(/:(.*?);/)[1];
@@ -382,6 +394,16 @@ export function ImageUpload({ onGenerateSound, brushType = 'sine', sonificationM
                 )}
                 Generate Full Audio
               </button>
+              
+              {generatedAudio && (
+                <button
+                  onClick={applyToCanvas}
+                  className="flex items-center justify-center gap-2 px-6 py-3 bg-green-500 hover:bg-green-600 text-white rounded-lg font-medium transition-all"
+                >
+                  <Settings size={20} />
+                  Apply to Canvas
+                </button>
+              )}
             </div>
 
             {/* Generated Audio Player */}

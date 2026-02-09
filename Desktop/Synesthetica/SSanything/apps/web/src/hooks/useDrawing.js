@@ -1,5 +1,72 @@
 import { useCallback } from "react";
 
+// Import realistic frequency mapping functions (we'll need to extract these from useDirectAudioPlayback)
+const getRealisticFrequency = (r, g, b, instrumentType) => {
+  // Simplified version for useDrawing - will be enhanced
+  const brightness = (r + g + b) / 3;
+  const normalizedBrightness = brightness / 255;
+  
+  // Instrument frequency ranges
+  const instrumentRanges = {
+    piano: { min: 27.5, max: 4186.01 },
+    guitar: { min: 82.41, max: 1174.66 },
+    violin: { min: 196.00, max: 3520.00 },
+    trumpet: { min: 164.81, max: 988.00 },
+    drums: { min: 30, max: 500 },
+    synth: { min: 20, max: 4000 }
+  };
+  
+  const range = instrumentRanges[instrumentType] || instrumentRanges.piano;
+  return range.min + (range.max - range.min) * normalizedBrightness;
+};
+
+const rgbToHsl = (r, g, b) => {
+  r /= 255;
+  g /= 255;
+  b /= 255;
+  
+  const max = Math.max(r, g, b);
+  const min = Math.min(r, g, b);
+  let h, s, l = (max + min) / 2;
+  
+  if (max === min) {
+    h = s = 0;
+  } else {
+    const d = max - min;
+    s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
+    
+    switch (max) {
+      case r: h = ((g - b) / d + (g < b ? 6 : 0)) / 6; break;
+      case g: h = ((b - r) / d + 2) / 6; break;
+      case b: h = ((r - g) / d + 4) / 6; break;
+    }
+  }
+  
+  return {
+    h: h * 360,
+    s: s * 100,
+    l: l * 100
+  };
+};
+
+// Brush timbre to audio characteristics mapping
+const getBrushAudioCharacteristics = (brushType) => {
+  const characteristics = {
+    round: { waveform: 'sine', harmonics: 1, brightness: 1.0, attack: 0.1 },
+    square: { waveform: 'square', harmonics: 0.7, brightness: 1.2, attack: 0.05 },
+    spray: { waveform: 'triangle', harmonics: 0.5, brightness: 0.8, attack: 0.2 },
+    star: { waveform: 'sawtooth', harmonics: 1.5, brightness: 1.3, attack: 0.02 },
+    cross: { waveform: 'square', harmonics: 0.3, brightness: 0.9, attack: 0.001 },
+    triangle: { waveform: 'triangle', harmonics: 0.6, brightness: 0.7, attack: 0.15 },
+    sawtooth: { waveform: 'sawtooth', harmonics: 1.8, brightness: 1.4, attack: 0.03 },
+    calligraphy: { waveform: 'sine', harmonics: 1.2, brightness: 1.1, attack: 0.08 },
+    marker: { waveform: 'square', harmonics: 0.9, brightness: 1.5, attack: 0.01 },
+    pencil: { waveform: 'sine', harmonics: 0.4, brightness: 0.6, attack: 0.25 }
+  };
+  
+  return characteristics[brushType] || characteristics.round;
+};
+
 export const useDrawing = ({
   canvasRef,
   ctxRef,
@@ -157,42 +224,38 @@ export const useDrawing = ({
 
       // Real-time Sound with selected instrument and ADSR envelope
       let frequency;
+      const brushCharacteristics = getBrushAudioCharacteristics(brushType);
+      
+      // Get color data for frequency calculation
+      const imageData = ctxRef.current.getImageData(Math.max(0, x - 1), Math.max(0, y - 1), 1, 1);
+      const r = imageData.data[0];
+      const g = imageData.data[1];
+      const b = imageData.data[2];
       
       if (sonificationMode === 'timeline') {
-        // Timeline mode: frequency based on vertical position
-        frequency = 220 * Math.pow(2, (1 - y / canvasRef.current.height) * 3); // 3 octaves
+        // Timeline mode: frequency based on vertical position with brush modification
+        const baseFreq = 220 * Math.pow(2, (1 - y / canvasRef.current.height) * 3);
+        frequency = baseFreq * brushCharacteristics.harmonics;
       } else if (sonificationMode === 'colorfield') {
-        // Color Field mode: spatial frequency mapping
-        const imageData = ctxRef.current.getImageData(x - 1, y - 1, 1, 1);
-        const r = imageData.data[0];
-        const g = imageData.data[1];
-        const b = imageData.data[2];
-        const brightness = (r + g + b) / 3;
-        // Add spatial variation based on position
-        const spatialModulation = (x / canvasRef.current.width) * 200; // 0-200Hz spatial variation
-        frequency = 200 + (brightness / 255) * 800 + spatialModulation;
+        // Color Field mode: realistic frequency mapping with spatial variation
+        const baseFrequency = getRealisticFrequency(r, g, b, instrument);
+        const spatialModulation = (x / canvasRef.current.width) * 200;
+        frequency = baseFrequency + spatialModulation;
       } else if (sonificationMode === 'harmonic') {
-        // Harmonic mode: musical frequency mapping
-        const imageData = ctxRef.current.getImageData(x - 1, y - 1, 1, 1);
-        const r = imageData.data[0];
-        const g = imageData.data[1];
-        const b = imageData.data[2];
-        const brightness = (r + g + b) / 3;
-        // Map to musical frequencies (C major scale approximations)
-        const baseFreq = 261.63; // C4
-        const musicalRatio = 1 + (brightness / 255) * 2; // Up to 3 octaves
-        frequency = baseFreq * musicalRatio;
+        // Harmonic mode: musical frequency mapping with brush harmonics
+        const baseFrequency = getRealisticFrequency(r, g, b, instrument);
+        frequency = baseFrequency * brushCharacteristics.harmonics;
       } else {
-        // Simple mode: basic color to frequency mapping
-        const imageData = ctxRef.current.getImageData(x - 1, y - 1, 1, 1);
-        const r = imageData.data[0];
-        const g = imageData.data[1];
-        const b = imageData.data[2];
-        const brightness = (r + g + b) / 3;
-        frequency = 200 + (brightness / 255) * 1000; // 200-1200 Hz range based on color brightness
+        // Simple mode: realistic frequency mapping with brush characteristics
+        frequency = getRealisticFrequency(r, g, b, instrument) * brushCharacteristics.harmonics;
       }
       
-      const noteDuration = attack + decay + release; // Total duration based on ADSR
+      // Apply brush-specific brightness modification
+      frequency *= brushCharacteristics.brightness;
+      
+      // Use brush-specific attack time
+      const brushAttack = brushCharacteristics.attack;
+      const noteDuration = brushAttack + decay + release;
       
       // In Color Harmony mode, center the panning
       const panPosition = sonificationMode === 'timeline' ? x / canvasRef.current.width : 0.5;
@@ -203,7 +266,7 @@ export const useDrawing = ({
       }
       
       playTone(frequency, instrument, noteDuration, panPosition, {
-        attack,
+        attack: brushAttack,
         decay,
         sustain,
         release,

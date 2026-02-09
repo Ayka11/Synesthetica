@@ -71,6 +71,15 @@ export const SoundPanel = () => {
     }
   };
 
+  // Handle generate audio button
+  const handleGenerateAudio = async () => {
+    try {
+      await playSound();
+    } catch (error) {
+      console.error('Error generating audio:', error);
+    }
+  };
+
   // Helper functions for duration control
   const formatDuration = (seconds) => {
     const minutes = Math.floor(seconds / 60);
@@ -211,6 +220,14 @@ export const SoundPanel = () => {
           </button>
           
           <button
+            onClick={handleGenerateAudio}
+            className="flex-1 p-2 rounded-lg border-2 border-green-500/30 bg-green-500/10 hover:bg-green-500/20 transition-all flex items-center justify-center gap-1 text-xs text-green-400"
+          >
+            <SynthIcon size={14} />
+            Generate Audio
+          </button>
+          
+          <button
             className="p-2 rounded-lg border-2 border-white/20 bg-white/5 hover:bg-white/10 transition-all"
             title="Audio Settings"
           >
@@ -238,6 +255,13 @@ export const SoundPanel = () => {
                 style={{ width: `${duration > 0 ? (currentTime / duration) * 100 : 0}%` }}
               />
             </div>
+          </div>
+        )}
+        
+        {/* Generate Audio Status */}
+        {!isPlaying && duration > 0 && (
+          <div className="text-xs text-green-400 text-center">
+            Audio generated successfully ({formatDuration(duration)})
           </div>
         )}
       </div>
