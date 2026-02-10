@@ -12,6 +12,7 @@ import { ToolPanel } from '../ProfessionalToolbar/ToolPanel';
 import { CanvasStatusPanel } from '../Canvas/CanvasStatusPanel';
 import { DraggablePanel } from '../DraggablePanel';
 import { CanvasProvider } from '../../contexts/CanvasContext';
+import { useCanvasHistory } from '../../hooks/useCanvasHistory';
 import { useToolbarStore } from '../../stores/toolbarStore';
 import { useUser } from '../../utils/useUser';
 import { useSoundGeneration } from '../../hooks/useSoundGeneration';
@@ -53,6 +54,15 @@ export const Workspace = () => {
   const canvasRef = useRef(null);
   const canvasCtxRef = useRef(null);
   const { isGenerating, generateSound } = useSoundGeneration(canvasRef, canvasCtxRef, user);
+  
+  // Canvas history for undo/redo functionality
+  const {
+    canUndo,
+    canRedo,
+    undo,
+    redo,
+    clearHistory
+  } = useCanvasHistory();
 
   const [isMobile, setIsMobile] = useState(false);
   const [canvasSize, setCanvasSize] = useState({ width: 1000, height: 700 });
@@ -113,12 +123,70 @@ export const Workspace = () => {
     bringPanelToFront(panelId);
   };
 
-  const handleClearCanvas = () => console.log('Canvas cleared');
-  const handleSave = () => console.log('Save functionality');
-  const handleUndo = () => console.log('Undo action');
-  const handleRedo = () => console.log('Redo action');
-  const handleUpload = () => console.log('Upload functionality');
-  const handleDownload = () => console.log('Download functionality');
+  const handleClearCanvas = () => {
+    if (canvasRef.current && canvasCtxRef.current) {
+      // Save current state to history before clearing
+      const imageData = canvasCtxRef.current.getImageData(0, 0, canvasRef.current.width, canvasRef.current.height);
+      // Clear canvas
+      canvasCtxRef.current.clearRect(0, 0, canvasRef.current.width, canvasRef.current.height);
+      // Save cleared state to history
+      clearHistory();
+    }
+  };
+
+  const handleSave = () => {
+    if (canvasRef.current) {
+      const link = document.createElement('a');
+      link.download = `synesthetica-canvas-${Date.now()}.png`;
+      link.href = canvasRef.current.toDataURL();
+      link.click();
+    }
+  };
+
+  const handleUndo = () => {
+    const previousState = undo();
+    if (previousState && canvasRef.current && canvasCtxRef.current) {
+      canvasCtxRef.current.putImageData(previousState, 0, 0);
+    }
+  };
+
+  const handleRedo = () => {
+    const nextState = redo();
+    if (nextState && canvasRef.current && canvasCtxRef.current) {
+      canvasCtxRef.current.putImageData(nextState, 0, 0);
+    }
+  };
+
+  const handleUpload = () => {
+    const input = document.createElement('input');
+    input.type = 'file';
+    input.accept = 'image/*';
+    input.onchange = (e) => {
+      const file = e.target.files[0];
+      if (file && canvasRef.current && canvasCtxRef.current) {
+        const reader = new FileReader();
+        reader.onload = (event) => {
+          const img = new Image();
+          img.onload = () => {
+            canvasCtxRef.current.clearRect(0, 0, canvasRef.current.width, canvasRef.current.height);
+            canvasCtxRef.current.drawImage(img, 0, 0, canvasRef.current.width, canvasRef.current.height);
+          };
+          img.src = event.target.result;
+        };
+        reader.readAsDataURL(file);
+      }
+    };
+    input.click();
+  };
+
+  const handleDownload = () => {
+    if (canvasRef.current) {
+      const link = document.createElement('a');
+      link.download = `synesthetica-canvas-${Date.now()}.png`;
+      link.href = canvasRef.current.toDataURL();
+      link.click();
+    }
+  };
 
   return (
     <DndContext>
@@ -225,22 +293,6 @@ export const Workspace = () => {
                           {openSections.tools ? <Icons.ChevronDown size={14} /> : <Icons.ChevronRight size={14} />}
                         </button>
                       </Tooltip>
-                      {openSections.tools && (
-                        <div className="rounded-lg border border-white/10 bg-white/5 p-2">
-                          <ToolPanel
-                            selectedTool={selectedBrush}
-                            setSelectedTool={setSelectedBrush}
-                            canUndo={true}
-                            canRedo={false}
-                            onUndo={handleUndo}
-                            onRedo={handleRedo}
-                            onClear={handleClearCanvas}
-                            onSave={handleSave}
-                            onUpload={handleUpload}
-                            onDownload={handleDownload}
-                          />
-                        </div>
-                      )}
                       
                       {/* Canvas Status */}
                       <div className="mb-4">
@@ -449,8 +501,8 @@ export const Workspace = () => {
                     <ToolPanel
                       selectedTool={selectedBrush}
                       setSelectedTool={setSelectedBrush}
-                      canUndo={true}
-                      canRedo={false}
+                      canUndo={canUndo}
+                      canRedo={canRedo}
                       onUndo={handleUndo}
                       onRedo={handleRedo}
                       onClear={handleClearCanvas}
@@ -484,15 +536,12 @@ export const Workspace = () => {
 
           <QuickActionsToolbar
             isGenerating={isGenerating}
-            onUndo={handleUndo}
-            onRedo={handleRedo}
+            onUndo={undo}
+            onRedo={redo}
             onClear={handleClearCanvas}
             onUpload={handleUpload}
             onDownload={handleDownload}
-            onAutoArrange={() => {
-              if (typeof window === 'undefined') return;
-              autoArrangePanels({ width: window.innerWidth, height: window.innerHeight });
-            }}
+            onAutoArrange={autoArrangePanels}
             onGenerateSound={generateSound}
             onToggleLayout={() => setLayoutMode(layoutMode === 'floating' ? 'stacked' : 'floating')}
           />

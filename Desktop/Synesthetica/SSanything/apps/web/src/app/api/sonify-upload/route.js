@@ -1,6 +1,7 @@
 import { createWriteStream, existsSync, mkdirSync } from "fs";
 import { join } from "path";
 import { randomBytes } from "crypto";
+import { AzureStorageService, initializeContainer } from "../../../utils/azureStorage.js";
 
 // Helper function to map RGB to frequency
 function rgbToFrequency(r, g, b) {
@@ -67,6 +68,93 @@ async function generateTimelineAudio(imageBuffer, brushType = 'sine') {
       }
       
       audioData[t] += sample * envelope * 0.5;
+    }
+  }
+  
+  return { audioData, duration };
+}
+
+// Generate audio data for simple mode
+async function generateSimpleAudio(imageBuffer, brushType = 'sine') {
+  const sampleRate = 44100;
+  const duration = 10; // 10 seconds
+  const audioData = new Float32Array(sampleRate * duration);
+  
+  // Generate frequency progression based on brightness
+  for (let i = 0; i < 100; i++) {
+    const brightness = Math.random(); // Placeholder - would use actual image data
+    const frequency = 200 + brightness * 1000; // 200-1200 Hz
+    const startTime = (i / 100) * duration;
+    const endTime = ((i + 1) / 100) * duration;
+    
+    for (let t = Math.floor(startTime * sampleRate); t < Math.floor(endTime * sampleRate); t++) {
+      const time = t / sampleRate;
+      const phase = 2 * Math.PI * frequency * time;
+      
+      let sample = 0;
+      switch (brushType) {
+        case 'square':
+          sample = Math.sign(Math.sin(phase)) * 0.3;
+          break;
+        case 'sawtooth':
+          sample = ((phase / (2 * Math.PI)) % 1 - 0.5) * 0.3;
+          break;
+        case 'triangle':
+          sample = (2 * Math.asin(Math.sin(phase)) / Math.PI) * 0.3;
+          break;
+        default: // sine
+          sample = Math.sin(phase) * 0.3;
+      }
+      
+      const envelope = Math.min(1, (time - startTime) * 4) * Math.min(1, (endTime - time) * 4);
+      audioData[t] += sample * envelope * 0.5;
+    }
+  }
+  
+  return { audioData, duration };
+}
+
+// Generate audio data for harmonic mode
+async function generateHarmonicAudio(imageBuffer, brushType = 'sine') {
+  const sampleRate = 44100;
+  const duration = 12; // 12 seconds for richer harmonic experience
+  const audioData = new Float32Array(sampleRate * duration);
+  
+  // Generate harmonic progressions
+  for (let i = 0; i < 80; i++) {
+    const baseFreq = 220 + Math.random() * 440; // A3 to A5 range
+    const startTime = (i / 80) * duration;
+    const endTime = ((i + 1) / 80) * duration;
+    
+    for (let t = Math.floor(startTime * sampleRate); t < Math.floor(endTime * sampleRate); t++) {
+      const time = t / sampleRate;
+      const phase = 2 * Math.PI * baseFreq * time;
+      
+      // Generate harmonics
+      let sample = 0;
+      switch (brushType) {
+        case 'piano':
+          sample = Math.sin(phase) * 0.2 + 
+                   Math.sin(phase * 2) * 0.1 + 
+                   Math.sin(phase * 3) * 0.05;
+          break;
+        case 'guitar':
+          sample = Math.sin(phase) * 0.25 + 
+                   Math.sin(phase * 2.5) * 0.08 + 
+                   Math.sin(phase * 4) * 0.04;
+          break;
+        case 'violin':
+          sample = Math.sin(phase) * 0.18 + 
+                   Math.sin(phase * 2.2) * 0.12 + 
+                   Math.sin(phase * 3.3) * 0.06;
+          break;
+        default:
+          sample = Math.sin(phase) * 0.2 + 
+                   Math.sin(phase * 2) * 0.1;
+      }
+      
+      const envelope = Math.min(1, (time - startTime) * 2) * Math.min(1, (endTime - time) * 2);
+      audioData[t] += sample * envelope * 0.4;
     }
   }
   
@@ -230,32 +318,37 @@ export async function POST({ request }) {
     
     // Generate audio based on mode
     let audioResult;
-    if (mode === 'timeline') {
+    if (mode === 'simple') {
+      audioResult = await generateSimpleAudio(imageBuffer, brushType);
+    } else if (mode === 'timeline') {
       audioResult = await generateTimelineAudio(imageBuffer, brushType);
     } else if (mode === 'colorfield') {
       audioResult = await generateColorFieldAudio(imageBuffer, brushType);
+    } else if (mode === 'harmonic') {
+      audioResult = await generateHarmonicAudio(imageBuffer, brushType);
     } else {
-      return Response.json({ error: 'Invalid mode' }, { status: 400 });
+      return Response.json({ error: 'Invalid mode. Supported modes: simple, timeline, colorfield, harmonic' }, { status: 400 });
     }
     
     // Convert to WAV
     const wavBuffer = audioDataToWAV(audioResult.audioData, 44100);
     
-    // Ensure upload directory exists
-    const uploadDir = join(process.cwd(), 'uploads', 'audio');
-    if (!existsSync(uploadDir)) {
-      mkdirSync(uploadDir, { recursive: true });
+    // Initialize Azure container
+    await initializeContainer();
+    
+    // Save audio file to Azure Blob Storage
+    const audioId = generateId();
+    const filename = `audio/${audioId}.wav`;
+    
+    // Upload to Azure
+    const uploadResult = await AzureStorageService.uploadBuffer(wavBuffer, filename, 'audio/wav');
+    
+    if (!uploadResult.success) {
+      return Response.json({ error: 'Failed to upload audio file' }, { status: 500 });
     }
     
-    // Save audio file
-    const audioId = generateId();
-    const audioPath = join(uploadDir, `${audioId}.wav`);
-    
-    // Write file synchronously
-    require('fs').writeFileSync(audioPath, wavBuffer);
-    
     const result = {
-      url: `/uploads/audio/${audioId}.wav`,
+      url: uploadResult.url,
       duration: audioResult.duration,
       mode: mode
     };

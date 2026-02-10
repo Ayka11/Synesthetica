@@ -28,7 +28,8 @@ export const SoundPanel = () => {
     currentTime, 
     duration, 
     playSound, 
-    stopPlayback 
+    stopPlayback,
+    downloadAudio
   } = useDirectAudioPlayback(
     canvasRef, 
     sonificationMode, 
@@ -41,6 +42,7 @@ export const SoundPanel = () => {
   const PlayIcon = Icons.Play;
   const SettingsIcon = Icons.Settings;
   const HeadphonesIcon = Icons.Headphones;
+  const DownloadIcon = Icons.Download;
   const FallbackInstrumentIcon = Icons.Music;
 
   const instruments = [
@@ -73,10 +75,44 @@ export const SoundPanel = () => {
 
   // Handle generate audio button
   const handleGenerateAudio = async () => {
+    console.log('Generate Audio clicked', { 
+      canvasRef: !!canvasRef.current, 
+      sonificationMode, 
+      currentInstrument, 
+      masterVolume 
+    });
+    
+    if (!canvasRef.current) {
+      console.error('Canvas ref is null - cannot generate audio');
+      return;
+    }
+    
     try {
       await playSound();
+      console.log('Audio generation successful');
     } catch (error) {
       console.error('Error generating audio:', error);
+    }
+  };
+
+  // Handle download audio button
+  const handleDownloadAudio = async () => {
+    console.log('Download Audio clicked', { 
+      canvasRef: !!canvasRef.current, 
+      sonificationMode, 
+      currentInstrument 
+    });
+    
+    if (!canvasRef.current) {
+      console.error('Canvas ref is null - cannot download audio');
+      return;
+    }
+    
+    try {
+      await downloadAudio();
+      console.log('Audio download successful');
+    } catch (error) {
+      console.error('Error downloading audio:', error);
     }
   };
 
@@ -210,10 +246,10 @@ export const SoundPanel = () => {
 
       {/* Audio Controls */}
       <div className="space-y-3">
-        <div className="flex gap-2">
+        <div className="grid grid-cols-2 gap-2">
           <button
             onClick={handlePlayPause}
-            className="flex-1 p-2 rounded-lg border-2 border-indigo-500/30 bg-indigo-500/10 hover:bg-indigo-500/20 transition-all flex items-center justify-center gap-1 text-xs text-indigo-400"
+            className="flex items-center justify-center gap-1 p-2 rounded-lg border-2 border-indigo-500/30 bg-indigo-500/10 hover:bg-indigo-500/20 transition-all text-xs text-indigo-400"
           >
             {isPlaying ? <PauseIcon size={14} /> : <PlayIcon size={14} />}
             {isPlaying ? 'Pause' : 'Play'}
@@ -221,10 +257,18 @@ export const SoundPanel = () => {
           
           <button
             onClick={handleGenerateAudio}
-            className="flex-1 p-2 rounded-lg border-2 border-green-500/30 bg-green-500/10 hover:bg-green-500/20 transition-all flex items-center justify-center gap-1 text-xs text-green-400"
+            className="flex items-center justify-center gap-1 p-2 rounded-lg border-2 border-green-500/30 bg-green-500/10 hover:bg-green-500/20 transition-all text-xs text-green-400"
           >
             <SynthIcon size={14} />
-            Generate Audio
+            Generate
+          </button>
+          
+          <button
+            onClick={handleDownloadAudio}
+            className="flex items-center justify-center gap-1 p-2 rounded-lg border-2 border-blue-500/30 bg-blue-500/10 hover:bg-blue-500/20 transition-all text-xs text-blue-400"
+          >
+            <DownloadIcon size={14} />
+            Download
           </button>
           
           <button
@@ -232,13 +276,6 @@ export const SoundPanel = () => {
             title="Audio Settings"
           >
             <SettingsIcon size={14} className="text-white/60" />
-          </button>
-          
-          <button
-            className="p-2 rounded-lg border-2 border-white/20 bg-white/5 hover:bg-white/10 transition-all"
-            title="Headphones"
-          >
-            <HeadphonesIcon size={14} className="text-white/60" />
           </button>
         </div>
 
