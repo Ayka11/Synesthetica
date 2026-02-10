@@ -1,7 +1,6 @@
 import { createWriteStream, existsSync, mkdirSync } from "fs";
 import { join } from "path";
 import { randomBytes } from "crypto";
-import { AzureStorageService, initializeContainer } from "../../../utils/azureStorage.js";
 
 // Helper function to map RGB to frequency
 function rgbToFrequency(r, g, b) {
@@ -333,22 +332,22 @@ export async function POST({ request }) {
     // Convert to WAV
     const wavBuffer = audioDataToWAV(audioResult.audioData, 44100);
     
-    // Initialize Azure container
-    await initializeContainer();
-    
-    // Save audio file to Azure Blob Storage
-    const audioId = generateId();
-    const filename = `audio/${audioId}.wav`;
-    
-    // Upload to Azure
-    const uploadResult = await AzureStorageService.uploadBuffer(wavBuffer, filename, 'audio/wav');
-    
-    if (!uploadResult.success) {
-      return Response.json({ error: 'Failed to upload audio file' }, { status: 500 });
+    // Ensure upload directory exists
+    const uploadDir = join(process.cwd(), 'uploads', 'audio');
+    if (!existsSync(uploadDir)) {
+      mkdirSync(uploadDir, { recursive: true });
     }
     
+    // Save audio file locally
+    const audioId = generateId();
+    const filename = `${audioId}.wav`;
+    const audioPath = join(uploadDir, filename);
+    
+    // Write file synchronously
+    require('fs').writeFileSync(audioPath, wavBuffer);
+    
     const result = {
-      url: uploadResult.url,
+      url: `/uploads/audio/${filename}`,
       duration: audioResult.duration,
       mode: mode
     };
