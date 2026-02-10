@@ -5,7 +5,7 @@ echo "🚀 Starting Azure deployment for Synesthetica..."
 
 # Variables
 RESOURCE_GROUP="synesthetica-rg"
-APP_NAME="synesthetica-app"
+APP_NAME="synestica"
 LOCATION="westeurope"
 PLAN="synesthetica-plan"
 STORAGE_ACCOUNT="synestheticastorage"

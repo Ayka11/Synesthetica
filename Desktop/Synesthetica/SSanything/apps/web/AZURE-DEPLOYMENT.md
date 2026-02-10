@@ -55,7 +55,7 @@ AZURE_STORAGE_CONTAINER_NAME=synesthetica-uploads
 DATABASE_URL=your_neon_database_url_here
 
 # Application URL
-NEXT_PUBLIC_APP_URL=https://your-app-name.azurewebsites.net
+NEXT_PUBLIC_APP_URL=https://synestica.azurewebsites.net
 NODE_ENV=production
 ```
 
@@ -78,10 +78,10 @@ az appservice plan create \
 
 # Web App
 az webapp create \
-    --name synesthetica-app \
+    --name synestica \
     --resource-group synesthetica-rg \
     --plan synesthetica-plan \
-    --runtime "NODE:18-lts"
+    --runtime "NODE:20-lts"
 
 # Storage Account
 az storage account create \
@@ -195,17 +195,17 @@ az storage blob list \
 ```bash
 # Check app status
 az webapp show \
-    --name synesthetica-app \
+    --name synestica \
     --resource-group synesthetica-rg
 
 # Restart app
 az webapp restart \
-    --name synesthetica-app \
+    --name synestica \
     --resource-group synesthetica-rg
 
 # Get app settings
 az webapp config appsettings list \
-    --name synesthetica-app \
+    --name synestica \
     --resource-group synesthetica-rg
 ```
 
