@@ -53,7 +53,7 @@ git push origin main
 ## Post-Deployment Verification ✅
 
 ### Application Tests
-- [ ] App loads at: `https://synestica.azurewebsites.net`
+- [ ] App loads at: `https://your-app-name.azurewebsites.net`
 - [ ] All pages load without errors
 - [ ] Audio processing works
 - [ ] File uploads generate Azure blob URLs
