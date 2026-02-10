@@ -115,7 +115,7 @@ az webapp config appsettings set \
 The `.github/workflows/azure-deploy.yml` file handles:
 
 1. **Code Checkout** - Pulls latest code
-2. **Node.js Setup** - Configures Node.js 18
+2. **Node.js Setup** - Configures Node.js 20 LTS
 3. **Dependencies** - Installs production packages
 4. **Type Check** - Runs TypeScript validation
 5. **Build** - Creates production bundle

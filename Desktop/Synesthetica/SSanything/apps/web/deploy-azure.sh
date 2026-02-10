@@ -72,7 +72,7 @@ az webapp create \
     --name $APP_NAME \
     --resource-group $RESOURCE_GROUP \
     --plan $PLAN \
-    --runtime "NODE:18-lts" \
+    --runtime "NODE:20-lts" \
     --deployment-local-git
 
 # Configure Web App settings

@@ -1,5 +1,5 @@
-# Use Node.js 18 LTS as base image
-FROM node:18-alpine AS base
+# Use Node.js 20 LTS as base image
+FROM node:20-alpine AS base
 
 # Install dependencies needed for audio processing
 RUN apk add --no-cache \
@@ -32,7 +32,7 @@ COPY . .
 RUN npm run build
 
 # Production stage
-FROM node:18-alpine AS production
+FROM node:20-alpine AS production
 
 # Install runtime dependencies
 RUN apk add --no-cache \

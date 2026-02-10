@@ -19,7 +19,7 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: '18'
+          node-version: '20'
           cache: 'npm'
 
       - name: Install dependencies
@@ -39,7 +39,7 @@ jobs:
           app-name: 'synesthetica-app'
           slot-name: 'production'
           package: '.'
-          runtime: 'NODE:18-lts'
+          runtime: 'NODE:20-lts'
           azure-app-service-publish-credentials: ${{ secrets.AZURE_CREDENTIALS }}
 
       - name: Azure logout
