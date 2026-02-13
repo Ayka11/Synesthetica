@@ -1,0 +1,15 @@
+services:
+  - type: web
+    name: synesthetica
+    env: node
+    plan: free
+    buildCommand: npm install --legacy-peer-deps && npm run build
+    startCommand: npm run start
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: NEXT_PUBLIC_APP_URL
+        value: https://synesthetica.onrender.com
+      - key: DATABASE_URL
+        scope: build
+        sync: false
