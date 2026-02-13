@@ -23,13 +23,13 @@ WORKDIR /app
 COPY package*.json ./
 
 # Install dependencies
-RUN npm ci --only=production && npm cache clean --force
+RUN npm install --legacy-peer-deps && npm cache clean --force
 
 # Copy source code
 COPY . .
 
 # Build the application
-RUN npm run build
+RUN npm run build --legacy-peer-deps
 
 # Production stage
 FROM node:20-alpine AS production
