@@ -213,7 +213,7 @@ const colorToFrequencyMappings = {
 };
 
 // Generate audio from canvas data
-export const useDirectAudioPlayback = (canvasRef, sonificationMode, currentInstrument, masterVolume, adsr) => {
+export const useDirectAudioPlayback = (canvasRef, sonificationMode, currentInstrument, masterVolume, adsr, configuredDuration = 10) => {
   const sampleRate = 44100;
   const [isPlaying, setIsPlaying] = useState(false);
   const [currentTime, setCurrentTime] = useState(0);
@@ -230,54 +230,7 @@ export const useDirectAudioPlayback = (canvasRef, sonificationMode, currentInstr
     }
   }, []);
 
-  // Generate audio from canvas data
-  const generateAudioFromCanvas = useCallback(async () => {
-    const canvas = canvasRef?.current;
-    if (!canvas || !audioContextRef.current) {
-      console.warn('Canvas or audio context not available');
-      return null;
-    }
-
-    const ctx = canvas.getContext('2d');
-    if (!ctx) {
-      console.warn('Could not get canvas context');
-      return null;
-    }
-
-    const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
-    if (!imageData || !imageData.data || imageData.data.length === 0) {
-      console.warn('No image data available from canvas');
-      return null;
-    }
-
-    const audioContext = audioContextRef.current;
-
-    // Process canvas data based on sonification mode
-    let audioBuffer;
-    const totalDuration = 10; // 10 seconds of audio
-
-    switch (sonificationMode) {
-      case 'simple':
-        audioBuffer = generateSimpleModeAudio(imageData, canvas, sampleRate, totalDuration);
-        break;
-      case 'timeline':
-        audioBuffer = generateTimelineModeAudio(imageData, canvas, sampleRate, totalDuration);
-        break;
-      case 'colorfield':
-        audioBuffer = generateColorFieldModeAudio(imageData, canvas, sampleRate, totalDuration);
-        break;
-      case 'harmonic':
-        audioBuffer = generateHarmonicModeAudio(imageData, canvas, sampleRate, totalDuration);
-        break;
-      default:
-        audioBuffer = generateSimpleModeAudio(imageData, canvas, sampleRate, totalDuration);
-    }
-
-    setDuration(totalDuration);
-    return audioBuffer;
-  }, [canvasRef, sonificationMode, sampleRate]);
-
-  // Simple mode: color brightness to frequency with realistic mapping
+  // Simple mode: color brightness to frequency with instrument harmonics
   const generateSimpleModeAudio = (imageData, canvas, sampleRate, duration) => {
     const samples = sampleRate * duration;
     const buffer = new Float32Array(samples);
@@ -289,6 +242,9 @@ export const useDirectAudioPlayback = (canvasRef, sonificationMode, currentInstr
       const pixelIndex = sampleIndex * pixelsPerSample;
       
       let totalBrightness = 0;
+      let totalR = 0;
+      let totalG = 0;
+      let totalB = 0;
       let validPixels = 0;
       
       for (let p = 0; p < pixelsPerSample && (pixelIndex + p) < (canvas.width * canvas.height); p++) {
@@ -300,31 +256,39 @@ export const useDirectAudioPlayback = (canvasRef, sonificationMode, currentInstr
         
         if (a > 0) {
           totalBrightness += (r + g + b) / 3;
+          totalR += r;
+          totalG += g;
+          totalB += b;
           validPixels++;
         }
       }
       
-      const brightness = validPixels > 0 ? totalBrightness / validPixels : 0;
+      const avgR = validPixels > 0 ? Math.floor(totalR / validPixels) : 127;
+      const avgG = validPixels > 0 ? Math.floor(totalG / validPixels) : 127;
+      const avgB = validPixels > 0 ? Math.floor(totalB / validPixels) : 127;
       
-      // Use realistic frequency mapping like real-time audio
-      const frequency = getRealisticFrequency(
-        Math.floor(brightness),
-        Math.floor(brightness), 
-        Math.floor(brightness), 
-        currentInstrument
-      );
-      
+      // Use realistic frequency mapping with proper RGB values like real-time audio
+      const frequency = getRealisticFrequency(avgR, avgG, avgB, currentInstrument);
+      const quantizedFreq = quantizeToNote(frequency);
       const t = i / sampleRate;
+      
+      // Add instrument harmonics to match real-time audio quality
+      const harmonics = getInstrumentHarmonics(quantizedFreq, currentInstrument);
+      let sample = 0;
+      
+      for (const harmonic of harmonics) {
+        sample += Math.sin(2 * Math.PI * harmonic.frequency * t) * harmonic.amplitude;
+      }
       
       // Apply envelope for smoother sound
       const envelope = Math.sin(Math.PI * (i / samples)) * 0.5 + 0.5;
-      buffer[i] = Math.sin(2 * Math.PI * frequency * t) * 0.3 * envelope;
+      buffer[i] = sample * 0.2 * envelope;
     }
     
     return buffer;
   };
 
-  // Timeline mode: vertical position + stereo panning with realistic mapping
+  // Timeline mode: vertical position + instrument harmonics
   const generateTimelineModeAudio = (imageData, canvas, sampleRate, duration) => {
     const samples = sampleRate * duration;
     const buffer = new Float32Array(samples);
@@ -339,6 +303,9 @@ export const useDirectAudioPlayback = (canvasRef, sonificationMode, currentInstr
       let validPixels = 0;
       let avgY = 0;
       let avgX = 0;
+      let totalR = 0;
+      let totalG = 0;
+      let totalB = 0;
       
       for (let p = 0; p < pixelsPerSample && (pixelIndex + p) < (canvas.width * canvas.height); p++) {
         const pixelIdx = (pixelIndex + p);
@@ -353,37 +320,46 @@ export const useDirectAudioPlayback = (canvasRef, sonificationMode, currentInstr
         
         if (a > 0) {
           totalBrightness += (r + g + b) / 3;
+          totalR += r;
+          totalG += g;
+          totalB += b;
           avgY += y;
           avgX += x;
           validPixels++;
         }
       }
       
-      const brightness = validPixels > 0 ? totalBrightness / validPixels : 0;
+      const avgR = validPixels > 0 ? Math.floor(totalR / validPixels) : 127;
+      const avgG = validPixels > 0 ? Math.floor(totalG / validPixels) : 127;
+      const avgB = validPixels > 0 ? Math.floor(totalB / validPixels) : 127;
       const finalY = validPixels > 0 ? avgY / validPixels : canvas.height / 2;
       const finalX = validPixels > 0 ? avgX / validPixels : canvas.width / 2;
       
-      // Use realistic frequency mapping like real-time audio
-      const baseFrequency = getRealisticFrequency(
-        Math.floor(brightness),
-        Math.floor(brightness), 
-        Math.floor(brightness), 
-        currentInstrument
-      );
+      // Use realistic frequency mapping with proper RGB values like real-time audio
+      const baseFrequency = getRealisticFrequency(avgR, avgG, avgB, currentInstrument);
       
-      // Timeline mode: frequency based on vertical position
+      // Timeline mode: frequency based on vertical position with harmonics
       const frequency = baseFrequency * Math.pow(2, (1 - finalY / canvas.height) * 3);
-      const t = i / samples;
+      const quantizedFreq = quantizeToNote(frequency);
+      const t = i / sampleRate;
       
-      const brightnessMod = 1 + (brightness / 255) * 0.5;
+      // Add instrument harmonics to match real-time audio quality
+      const harmonics = getInstrumentHarmonics(quantizedFreq, currentInstrument);
+      let sample = 0;
       
-      buffer[i] = Math.sin(2 * Math.PI * frequency * t * brightnessMod) * 0.3;
+      for (const harmonic of harmonics) {
+        sample += Math.sin(2 * Math.PI * harmonic.frequency * t) * harmonic.amplitude;
+      }
+      
+      // Apply envelope
+      const envelope = Math.sin(Math.PI * (i / samples)) * 0.5 + 0.5;
+      buffer[i] = sample * 0.2 * envelope;
     }
     
     return buffer;
   };
 
-  // Color Field mode: spatial frequency mapping
+  // Color Field mode: spatial frequency mapping with instrument harmonics
   const generateColorFieldModeAudio = (imageData, canvas, sampleRate, duration) => {
     const samples = sampleRate * duration;
     const buffer = new Float32Array(samples);
@@ -397,6 +373,9 @@ export const useDirectAudioPlayback = (canvasRef, sonificationMode, currentInstr
       let totalBrightness = 0;
       let validPixels = 0;
       let avgX = 0;
+      let totalR = 0;
+      let totalG = 0;
+      let totalB = 0;
       
       for (let p = 0; p < pixelsPerSample && (pixelIndex + p) < (canvas.width * canvas.height); p++) {
         const pixelIdx = (pixelIndex + p);
@@ -410,6 +389,9 @@ export const useDirectAudioPlayback = (canvasRef, sonificationMode, currentInstr
         
         if (a > 0) {
           totalBrightness += (r + g + b) / 3;
+          totalR += r;
+          totalG += g;
+          totalB += b;
           avgX += x;
           validPixels++;
         }
@@ -419,15 +401,26 @@ export const useDirectAudioPlayback = (canvasRef, sonificationMode, currentInstr
       const finalX = validPixels > 0 ? avgX / validPixels : canvas.width / 2;
       
       // Color brightness + spatial variation with realistic frequencies
-      const baseFrequency = getRealisticFrequency(r, g, b, currentInstrument);
+      const avgR = validPixels > 0 ? Math.floor(totalR / validPixels) : 127;
+      const avgG = validPixels > 0 ? Math.floor(totalG / validPixels) : 127;
+      const avgB = validPixels > 0 ? Math.floor(totalB / validPixels) : 127;
+      const baseFrequency = getRealisticFrequency(avgR, avgG, avgB, currentInstrument);
       const spatialModulation = (finalX / canvas.width) * 300;
       const frequency = baseFrequency + spatialModulation;
+      const quantizedFreq = quantizeToNote(frequency);
       const t = i / sampleRate;
       
-      // Add subtle color-based modulation
-      const colorMod = 1 + (brightness / 255) * 0.3;
+      // Add instrument harmonics to match real-time audio quality
+      const harmonics = getInstrumentHarmonics(quantizedFreq, currentInstrument);
+      let sample = 0;
       
-      buffer[i] = Math.sin(2 * Math.PI * frequency * t * colorMod) * 0.3;
+      for (const harmonic of harmonics) {
+        sample += Math.sin(2 * Math.PI * harmonic.frequency * t) * harmonic.amplitude;
+      }
+      
+      // Apply envelope
+      const envelope = Math.sin(Math.PI * (i / samples)) * 0.5 + 0.5;
+      buffer[i] = sample * 0.2 * envelope;
     }
     
     return buffer;
@@ -486,15 +479,71 @@ export const useDirectAudioPlayback = (canvasRef, sonificationMode, currentInstr
     return buffer;
   };
 
+  // Generate audio from canvas data
+  const generateAudioFromCanvas = useCallback(async () => {
+    // Ensure audio context is ready
+    initAudioContext();
+    const canvas = canvasRef?.current;
+    if (!canvas || !audioContextRef.current) {
+      console.warn('Canvas or audio context not available');
+      return null;
+    }
+
+    const ctx = canvas.getContext('2d');
+    if (!ctx) {
+      console.warn('Could not get canvas context');
+      return null;
+    }
+
+    const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+    if (!imageData || !imageData.data || imageData.data.length === 0) {
+      console.warn('No image data available from canvas');
+      return null;
+    }
+
+    const audioContext = audioContextRef.current;
+
+    // Process canvas data based on sonification mode
+    let audioBuffer;
+    const totalDuration = Math.max(1, configuredDuration); // Use configured duration, min 1 second
+
+    switch (sonificationMode) {
+      case 'simple':
+        audioBuffer = generateSimpleModeAudio(imageData, canvas, sampleRate, totalDuration);
+        break;
+      case 'timeline':
+        audioBuffer = generateTimelineModeAudio(imageData, canvas, sampleRate, totalDuration);
+        break;
+      case 'colorfield':
+        audioBuffer = generateColorFieldModeAudio(imageData, canvas, sampleRate, totalDuration);
+        break;
+      case 'harmonic':
+        audioBuffer = generateHarmonicModeAudio(imageData, canvas, sampleRate, totalDuration);
+        break;
+      default:
+        audioBuffer = generateSimpleModeAudio(imageData, canvas, sampleRate, totalDuration);
+    }
+
+    // Derive real duration from generated buffer
+    try {
+      const realDuration = (audioBuffer && audioBuffer.length) ? audioBuffer.length / sampleRate : totalDuration;
+      setDuration(realDuration);
+    } catch (e) {
+      setDuration(totalDuration);
+    }
+
+    return audioBuffer;
+  }, [canvasRef, sonificationMode, sampleRate, configuredDuration]);
+
   // Play audio buffer
-  const playAudioBuffer = useCallback(async (audioBuffer) => {
-    if (!audioContextRef.current || !audioBuffer) {
+  const playAudioBuffer = useCallback(async (audioBufferFloat32) => {
+    if (!audioContextRef.current || !audioBufferFloat32) {
       console.warn('Audio context or buffer not available');
       return;
     }
 
     const audioContext = audioContextRef.current;
-    
+
     // Stop current playback if any
     if (sourceRef.current) {
       try {
@@ -503,19 +552,22 @@ export const useDirectAudioPlayback = (canvasRef, sonificationMode, currentInstr
       } catch (e) {
         console.warn('Error stopping previous audio:', e);
       }
+      sourceRef.current = null;
     }
 
-    // Create new audio buffer source
+    // Create new audio buffer source from Float32Array
+    const length = audioBufferFloat32.length;
+    const durationLocal = length / sampleRate;
     const source = audioContext.createBufferSource();
-    const buffer = audioContext.createBuffer(1, audioBuffer.length, sampleRate);
-    buffer.copyToChannel(audioBuffer, 0);
-    
+    const buffer = audioContext.createBuffer(1, length, sampleRate);
+    buffer.copyToChannel(audioBufferFloat32, 0);
+
     source.buffer = buffer;
     source.loop = false;
-    
+
     // Apply ADSR envelope using gain node
     const gainNode = audioContext.createGain();
-    
+
     // Map instrument to waveform characteristics
     const instrumentSettings = {
       'piano': { gain: 0.8, attack: 0.1, decay: 0.2, release: 0.3 },
@@ -525,43 +577,50 @@ export const useDirectAudioPlayback = (canvasRef, sonificationMode, currentInstr
       'drums': { gain: 1.0, attack: 0.01, decay: 0.05, release: 0.1 },
       'synth': { gain: 0.7, attack: 0.05, decay: 0.2, release: 0.3 }
     };
-    
+
     const settings = instrumentSettings[currentInstrument] || instrumentSettings.piano;
     const now = audioContext.currentTime;
     const startTime = now;
-    
+
     // Apply ADSR envelope
     gainNode.gain.setValueAtTime(0, now);
     gainNode.gain.linearRampToValueAtTime(settings.gain * masterVolume, now + settings.attack);
     gainNode.gain.linearRampToValueAtTime(settings.gain * masterVolume * (adsr?.sustain ?? 0.7), now + settings.attack + (adsr?.decay ?? settings.decay));
-    gainNode.gain.linearRampToValueAtTime(0, now + settings.attack + (adsr?.decay ?? settings.decay) + duration + (adsr?.release ?? settings.release));
-    
+    // Schedule release after playback end
+    const releaseTime = now + settings.attack + (adsr?.decay ?? settings.decay) + durationLocal;
+    gainNode.gain.linearRampToValueAtTime(0, releaseTime + (adsr?.release ?? settings.release));
+
     // Connect nodes
     source.connect(gainNode);
     gainNode.connect(audioContext.destination);
-    
-    // Start playback
-    source.start(0);
+
+    // Start and schedule stop
+    source.start(now);
+    try {
+      source.stop(releaseTime + (adsr?.release ?? settings.release));
+    } catch (e) {
+      // some browsers may throw if stop scheduled too early; ignore
+    }
     sourceRef.current = source;
-    
+
     // Update time tracking with proper reference
     const updateTime = () => {
-      if (sourceRef.current && audioContext.currentTime - startTime < duration) {
+      if (sourceRef.current && audioContext.currentTime - startTime < durationLocal) {
         setCurrentTime(audioContext.currentTime - startTime);
         animationRef.current = requestAnimationFrame(updateTime);
       } else {
         setIsPlaying(false);
-        setCurrentTime(duration); // Ensure we show full duration at end
+        setCurrentTime(durationLocal); // Ensure we show full duration at end
         if (animationRef.current) {
           cancelAnimationFrame(animationRef.current);
         }
       }
     };
-    
+
     setIsPlaying(true);
     setCurrentTime(0); // Reset to start
     animationRef.current = requestAnimationFrame(updateTime);
-  }, [currentInstrument, masterVolume, adsr, duration, sampleRate]);
+  }, [currentInstrument, masterVolume, adsr, sampleRate, configuredDuration]);
 
   // Stop playback
   const stopPlayback = useCallback(() => {
@@ -607,7 +666,12 @@ export const useDirectAudioPlayback = (canvasRef, sonificationMode, currentInstr
   const cleanup = useCallback(() => {
     stopPlayback();
     if (audioContextRef.current) {
-      audioContextRef.current.close();
+      try {
+        audioContextRef.current.close();
+      } catch (e) {
+        // ignore
+      }
+      audioContextRef.current = null;
     }
   }, [stopPlayback]);
 

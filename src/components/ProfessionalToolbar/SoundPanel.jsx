@@ -35,7 +35,8 @@ export const SoundPanel = () => {
     sonificationMode, 
     currentInstrument, 
     masterVolume, 
-    adsr
+    adsr,
+    sonificationDurations[sonificationMode]
   );
   const SynthIcon = Icons.AudioWaveform || Icons.Music2 || Icons.Music;
   const PauseIcon = Icons.Pause;

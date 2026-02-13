@@ -28,6 +28,10 @@ async function findRouteFiles(dir: string): Promise<string[]> {
   let routes: string[] = [];
 
   for (const file of files) {
+    // Skip common large or external folders that may contain nested copies
+    if (file === 'node_modules' || file === '.git' || file === 'Desktop') {
+      continue;
+    }
     try {
       const filePath = join(dir, file);
       const statResult = await stat(filePath);

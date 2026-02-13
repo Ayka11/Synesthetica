@@ -44,14 +44,21 @@ export const useSoundGeneration = (canvasRef, ctxRef, user) => {
       });
 
       if (!res.ok) {
-        let details = "";
-        try {
-          const maybeJson = await res.json();
-          if (maybeJson?.error) details = `: ${maybeJson.error}`;
-        } catch {
-          // ignore
-        }
-        throw new Error(`Generate failed: ${res.status}${details}`);
+          let details = "";
+          try {
+            const contentType = res.headers.get('content-type') || '';
+            if (contentType.includes('application/json')) {
+              const maybeJson = await res.json();
+              if (maybeJson?.error) details = `: ${maybeJson.error}`;
+              else details = `: ${JSON.stringify(maybeJson)}`;
+            } else {
+              const text = await res.text();
+              details = `: ${text}`;
+            }
+          } catch (e) {
+            // ignore parse errors
+          }
+          throw new Error(`Generate failed: ${res.status}${details}`);
       }
 
       const data = await res.json();

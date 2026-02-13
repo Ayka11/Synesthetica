@@ -3,7 +3,18 @@ import { useToolbarStore } from '../../stores/toolbarStore';
 import * as Icons from 'lucide-react';
 import { Tooltip } from '../ui/Tooltip';
 
-export const ToolPanel = () => {
+export const ToolPanel = ({
+  selectedTool = 'pen',
+  setSelectedTool = () => {},
+  canUndo = false,
+  canRedo = false,
+  onUndo = () => {},
+  onRedo = () => {},
+  onClear = () => {},
+  onSave = () => {},
+  onUpload = () => {},
+  onDownload = () => {},
+}) => {
   const {
     selectedBrush,
     setSelectedBrush,
@@ -14,9 +25,6 @@ export const ToolPanel = () => {
     flow: 100,
     smoothing: 50
   });
-
-  const canUndo = false;
-  const canRedo = false;
 
   /* const drawingTools = [
     { id: 'pen', name: 'Pen', icon: Icons.Pen, description: 'Freehand drawing' },
@@ -52,14 +60,15 @@ export const ToolPanel = () => {
 
   const handleToolClick = (toolId) => {
     setSelectedBrush(toolId);
+    setSelectedTool?.(toolId);
   };
 
-  const handleClearCanvas = () => console.log('Canvas cleared');
-  const handleSave = () => console.log('Save functionality');
-  const handleUndo = () => console.log('Undo action');
-  const handleRedo = () => console.log('Redo action');
-  const handleUpload = () => console.log('Upload functionality');
-  const handleDownload = () => console.log('Download functionality');
+  const handleClearCanvas = () => onClear?.();
+  const handleSave = () => onSave?.();
+  const handleUndo = () => onUndo?.();
+  const handleRedo = () => onRedo?.();
+  const handleUpload = () => onUpload?.();
+  const handleDownload = () => onDownload?.();
 
   const handleSettingChange = (setting, value) => {
     setToolSettings((prev) => ({ ...prev, [setting]: value }));
