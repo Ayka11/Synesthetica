@@ -28,9 +28,9 @@ RUN npm install --legacy-peer-deps && npm cache clean --force
 # Copy source code
 COPY . .
 
-# Build the application with increased memory and timeout
+# Build the application with increased memory
 ENV NODE_OPTIONS="--max-old-space-size=4096"
-RUN timeout 300 npm run build --legacy-peer-deps || (echo "Build timed out or failed" && exit 1)
+RUN npm run build --legacy-peer-deps
 
 # Production stage
 FROM node:24-alpine AS production
