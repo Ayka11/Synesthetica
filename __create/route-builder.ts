@@ -31,14 +31,24 @@ function normalizePath(p: string) {
 
 // Get current directory - resolve correctly for both dev and production
 const __currentDir = fileURLToPath(new URL('.', import.meta.url));
-const __apiDir = join(
-  __currentDir,
-  // In production, routes are copied to ./src/app/api relative to server build
-  // In development, they're in src/app/api relative to project root
-  process.env.NODE_ENV === 'production' 
-    ? '../../src/app/api'  // Match where Vite copies routes
-    : '../src/app/api'
-);
+
+// Determine the correct API path based on environment
+let apiPath: string;
+if (process.env.NODE_ENV === 'production') {
+  // Check if we're in GitHub Actions environment
+  if (__currentDir.includes('/home/runner/work/')) {
+    // GitHub Actions: build/server/assets -> build/src/app/api
+    apiPath = '../../src/app/api';
+  } else {
+    // Local production: build/server/assets -> build/server/src/app/api
+    apiPath = '../src/app/api';
+  }
+} else {
+  // Development: assets -> src/app/api
+  apiPath = '../src/app/api';
+}
+
+const __apiDir = join(__currentDir, apiPath);
 const __apiDirNormalized = normalizePath(__apiDir);
 
 // Ensure API directory exists in production
