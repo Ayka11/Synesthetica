@@ -1,4 +1,4 @@
-import { Sparkles, Save, Volume2, VolumeX, Ticket, LayoutDashboard, CreditCard, HelpCircle } from "lucide-react";
+import { Sparkles, Save, Volume2, VolumeX, LayoutDashboard, CreditCard, HelpCircle } from "lucide-react";
 
 export function Header({
   user,
