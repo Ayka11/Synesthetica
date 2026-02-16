@@ -123,7 +123,7 @@ export default defineConfig({
       ]
     },
     // Optimize build for production
-    minify: 'terser',
+    minify: 'esbuild',
     sourcemap: false,
     target: 'node18',
   },
