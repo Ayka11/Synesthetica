@@ -1,5 +1,5 @@
-# Use Node.js 20 LTS as base image
-FROM node:20-alpine AS base
+# Use Node.js 24 LTS as base image
+FROM node:24-alpine AS base
 
 # Install dependencies needed for audio processing
 RUN apk add --no-cache \
@@ -32,7 +32,7 @@ COPY . .
 RUN npm run build --legacy-peer-deps
 
 # Production stage
-FROM node:20-alpine AS production
+FROM node:24-alpine AS production
 
 # Install runtime dependencies
 RUN apk add --no-cache \
@@ -49,9 +49,12 @@ RUN apk add --no-cache \
 WORKDIR /app
 
 # Copy built application and production dependencies
-COPY --from=base /app/node_modules ./node_modules
 COPY --from=base /app/build ./build
 COPY --from=base /app/package.json ./package.json
+COPY --from=base /app/package-lock.json ./package-lock.json
+
+# Install only production dependencies
+RUN npm ci --production --legacy-peer-deps && npm cache clean --force
 
 # Create non-root user for security
 RUN addgroup -g 1001 -S nodejs

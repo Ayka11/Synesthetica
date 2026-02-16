@@ -6,7 +6,8 @@ const path = require('path');
 
 // Set default environment variables
 process.env.NODE_ENV = process.env.NODE_ENV || 'production';
-process.env.PORT = process.env.PORT || '8080';
+// Azure custom containers use WEBSITES_PORT, fallback to PORT for compatibility
+process.env.PORT = process.env.WEBSITES_PORT || process.env.PORT || '8080';
 process.env.HOST = process.env.HOST || '0.0.0.0';
 
 // Log startup information
