@@ -1,9 +1,26 @@
+import { existsSync } from 'node:fs';
 import { readdir, stat } from 'node:fs/promises';
 import { join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { Hono } from 'hono';
 import type { Handler } from 'hono/types';
 import updatedFetch from '../src/__create/fetch';
+
+// Add Vite environment types
+declare const __DEV__: boolean;
+declare global {
+  interface ImportMetaEnv {
+    readonly DEV: boolean;
+    readonly PROD: boolean;
+    readonly MODE: string;
+  }
+  
+  interface ImportMeta {
+    readonly env: ImportMetaEnv;
+    readonly hot: any;
+    glob(pattern: string, options?: { eager?: boolean }): Record<string, any>;
+  }
+}
 
 const API_BASENAME = '/api';
 const api = new Hono();
@@ -12,46 +29,66 @@ function normalizePath(p: string) {
   return p.replace(/\\/g, '/');
 }
 
-// Get current directory
+// Get current directory - resolve correctly for both dev and production
+const __currentDir = fileURLToPath(new URL('.', import.meta.url));
 const __apiDir = join(
-  fileURLToPath(new URL('.', import.meta.url)),
-  '../src/app/api'
+  __currentDir,
+  // In production, routes are copied to ./src/app/api relative to server build
+  // In development, they're in src/app/api relative to project root
+  process.env.NODE_ENV === 'production' 
+    ? '../../src/app/api'  // Match where Vite copies routes
+    : '../src/app/api'
 );
 const __apiDirNormalized = normalizePath(__apiDir);
+
+// Ensure API directory exists in production
+if (!existsSync(__apiDir)) {
+  console.warn(`⚠️  API directory not found at ${__apiDir}. Routes may not be registered. Current dir: ${__currentDir}`);
+}
 if (globalThis.fetch) {
   globalThis.fetch = updatedFetch;
 }
 
 // Recursively find all route.js files
 async function findRouteFiles(dir: string): Promise<string[]> {
-  const files = await readdir(dir);
-  let routes: string[] = [];
-
-  for (const file of files) {
-    // Skip common large or external folders that may contain nested copies
-    if (file === 'node_modules' || file === '.git' || file === 'Desktop') {
-      continue;
+  try {
+    if (!existsSync(dir)) {
+      console.warn(`Route directory does not exist: ${dir}`);
+      return [];
     }
-    try {
-      const filePath = join(dir, file);
-      const statResult = await stat(filePath);
+    
+    const files = await readdir(dir);
+    let routes: string[] = [];
 
-      if (statResult.isDirectory()) {
-        routes = routes.concat(await findRouteFiles(filePath));
-      } else if (file === 'route.js') {
-        // Handle root route.js specially
-        if (filePath === join(__apiDir, 'route.js')) {
-          routes.unshift(filePath); // Add to beginning of array
-        } else {
-          routes.push(filePath);
-        }
+    for (const file of files) {
+      // Skip common large or external folders that may contain nested copies
+      if (file === 'node_modules' || file === '.git' || file === 'Desktop') {
+        continue;
       }
-    } catch (error) {
-      console.error(`Error reading file ${file}:`, error);
-    }
-  }
+      try {
+        const filePath = join(dir, file);
+        const statResult = await stat(filePath);
 
-  return routes;
+        if (statResult.isDirectory()) {
+          routes = routes.concat(await findRouteFiles(filePath));
+        } else if (file === 'route.js') {
+          // Handle root route.js specially
+          if (filePath === join(__apiDir, 'route.js')) {
+            routes.unshift(filePath); // Add to beginning of array
+          } else {
+            routes.push(filePath);
+          }
+        }
+      } catch (error) {
+        console.error(`Error reading file ${file}:`, error);
+      }
+    }
+
+    return routes;
+  } catch (error) {
+    console.error(`Error scanning route directory ${dir}:`, error);
+    return [];
+  }
 }
 
 // Helper function to transform file path to Hono route path
@@ -143,12 +180,12 @@ async function registerRoutes() {
 await registerRoutes();
 
 // Hot reload routes in development
-if (import.meta.env.DEV) {
+if (process.env.NODE_ENV === 'development') {
   import.meta.glob('../src/app/api/**/route.js', {
     eager: true,
   });
   if (import.meta.hot) {
-    import.meta.hot.accept((newSelf) => {
+    import.meta.hot.accept((newSelf: any) => {
       registerRoutes().catch((err) => {
         console.error('Error reloading routes:', err);
       });
