@@ -35,14 +35,9 @@ const __currentDir = fileURLToPath(new URL('.', import.meta.url));
 // Determine the correct API path based on environment
 let apiPath: string;
 if (process.env.NODE_ENV === 'production') {
-  // Check if we're in GitHub Actions environment
-  if (__currentDir.includes('/home/runner/work/')) {
-    // GitHub Actions: build/server/assets -> build/src/app/api
-    apiPath = '../../src/app/api';
-  } else {
-    // Local production: build/server/assets -> build/server/src/app/api
-    apiPath = '../src/app/api';
-  }
+  // In production, API routes are always at ../src/app/api relative to assets directory
+  // This works for both local and CI environments since Vite copies to build/server/src/app/api
+  apiPath = '../src/app/api';
 } else {
   // Development: assets -> src/app/api
   apiPath = '../src/app/api';
