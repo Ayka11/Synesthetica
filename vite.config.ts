@@ -12,6 +12,8 @@ import { loadFontsFromTailwindSource } from './plugins/loadFontsFromTailwindSour
 import { nextPublicProcessEnv } from './plugins/nextPublicProcessEnv';
 import { restart } from './plugins/restart';
 import { restartEnvFileChange } from './plugins/restartEnvFileChange';
+import { copyFileSync, mkdirSync, existsSync, readdirSync, statSync } from 'fs';
+import { join } from 'path';
 
 export default defineConfig({
   // Keep them available via import.meta.env.NEXT_PUBLIC_*
@@ -78,6 +80,49 @@ export default defineConfig({
     dedupe: ['react', 'react-dom'],
   },
   clearScreen: false,
+  build: {
+    rollupOptions: {
+      plugins: [
+        {
+          name: 'copy-api-routes',
+          writeBundle() {
+            // Copy API routes to server build directory for production
+            const srcApiDir = './src/app/api';
+            const destApiDir = './build/server/src/app/api';
+            
+            if (existsSync(srcApiDir)) {
+              // Create destination directory if it doesn't exist
+              if (!existsSync(destApiDir)) {
+                mkdirSync(destApiDir, { recursive: true });
+              }
+              
+              // Copy all route files recursively
+              function copyDirectory(src: string, dest: string) {
+                const entries = readdirSync(src, { withFileTypes: true });
+                
+                for (const entry of entries) {
+                  const srcPath = join(src, entry.name);
+                  const destPath = join(dest, entry.name);
+                  
+                  if (entry.isDirectory()) {
+                    if (!existsSync(destPath)) {
+                      mkdirSync(destPath, { recursive: true });
+                    }
+                    copyDirectory(srcPath, destPath);
+                  } else if (entry.name === 'route.js') {
+                    copyFileSync(srcPath, destPath);
+                  }
+                }
+              }
+              
+              copyDirectory(srcApiDir, destApiDir);
+              console.log('✅ API routes copied to build/server/src/app/api');
+            }
+          }
+        }
+      ]
+    }
+  },
   server: {
     allowedHosts: true,
     host: '0.0.0.0',
