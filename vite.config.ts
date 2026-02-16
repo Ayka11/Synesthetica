@@ -121,7 +121,11 @@ export default defineConfig({
           }
         }
       ]
-    }
+    },
+    // Optimize build for production
+    minify: 'terser',
+    sourcemap: false,
+    target: 'node18',
   },
   server: {
     allowedHosts: true,
