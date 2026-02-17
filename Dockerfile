@@ -35,6 +35,9 @@ ENV NODE_ENV=production
 ENV VITE_DISABLE_WATCH=true
 RUN timeout 600 npm run build --legacy-peer-deps || echo "Build completed with warnings"
 
+# Check if build directory exists and show contents
+RUN ls -la build/ || echo "Build directory not found"
+
 # Production stage
 FROM node:24-alpine AS production
 
