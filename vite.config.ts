@@ -39,6 +39,7 @@ export default defineConfig({
       serverEntryPoint: './__create/index.ts',
       runtime: 'node',
     }),
+    loadFontsFromTailwindSource(),
     babel({
       include: ['src/**/*.{js,jsx,ts,tsx}'],
       exclude: [/node_modules/, /useDevServerHeartbeat\.ts$/],
