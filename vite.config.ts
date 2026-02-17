@@ -37,13 +37,21 @@ export default defineConfig({
   plugins: [
     nextPublicProcessEnv(),
     restartEnvFileChange(),
+    {
+      name: 'ignore-heartbeat-file',
+      load(id) {
+        if (id.includes('useDevServerHeartbeat.ts')) {
+          return '';
+        }
+      }
+    },
     reactRouterHonoServer({
       serverEntryPoint: './__create/index.ts',
       runtime: 'node',
     }),
     babel({
       include: ['src/**/*.{js,jsx,ts,tsx}'], // or RegExp: /src\/.*\.[tj]sx?$/
-      exclude: /node_modules/, // skip everything else
+      exclude: [/node_modules/, /useDevServerHeartbeat\.ts$/], // skip everything else and heartbeat file
       babelConfig: {
         babelrc: false, // don’t merge other Babel files
         configFile: false,
@@ -86,7 +94,7 @@ export default defineConfig({
   },
   build: {
     rollupOptions: {
-      external: ['fs', 'path'],
+      external: ['fs', 'path', 'src/__create/useDevServerHeartbeat.ts'],
       plugins: [
         {
           name: 'copy-api-routes',
