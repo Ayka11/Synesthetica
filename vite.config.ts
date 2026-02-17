@@ -1,13 +1,17 @@
 import path from 'node:path';
 import { reactRouter } from '@react-router/dev/vite';
 import { defineConfig } from 'vite';
+import tsconfigPaths from 'vite-tsconfig-paths';
+import { loadFontsFromTailwindSource } from './plugins/loadFontsFromTailwindSource';
 
 export default defineConfig({
   // Keep them available via import.meta.env.NEXT_PUBLIC_*
   envPrefix: 'NEXT_PUBLIC_',
   logLevel: 'error',
   plugins: [
+    loadFontsFromTailwindSource(),
     reactRouter(),
+    tsconfigPaths(),
   ],
   resolve: {
     alias: {
