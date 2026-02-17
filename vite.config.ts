@@ -5,7 +5,7 @@ import { defineConfig } from 'vite';
 export default defineConfig({
   // Keep them available via import.meta.env.NEXT_PUBLIC_*
   envPrefix: 'NEXT_PUBLIC_',
-  logLevel: 'silent',
+  logLevel: 'error', // Show only errors, reduce output
   plugins: [
     reactRouter(),
   ],
@@ -22,8 +22,19 @@ export default defineConfig({
   },
   clearScreen: false,
   build: {
+    // Optimize for large projects
+    rollupOptions: {
+      maxParallelFileOps: 2, // Reduce parallel operations
+    },
     minify: 'esbuild',
     sourcemap: false,
     target: 'node18',
+  },
+  // Optimize for large codebases
+  server: {
+    fs: {
+      // Reduce file watching overhead
+      watch: new Set(),
+    },
   },
 });
