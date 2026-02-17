@@ -27,8 +27,9 @@ if (existsSync('./build')) {
   process.exit(1);
 }
 
-// Try different possible server entry points
+// Try different possible server entry points for client-side builds
 const possibleEntries = [
+  './build/client/index.html', // Static HTML file for client-side builds
   './build/server/index.js',
   './build/server/assets/server-build.js',
   './build/server/server.js',
@@ -36,10 +37,15 @@ const possibleEntries = [
 ];
 
 let serverEntry = null;
+let isStaticBuild = false;
+
 for (const entry of possibleEntries) {
   if (existsSync(entry)) {
     serverEntry = entry;
-    console.log(`✅ Found server entry: ${entry}`);
+    if (entry.includes('client/index.html')) {
+      isStaticBuild = true;
+    }
+    console.log(`✅ Found entry: ${entry} (${isStaticBuild ? 'static' : 'server'})`);
     break;
   }
 }
@@ -49,31 +55,63 @@ if (!serverEntry) {
   process.exit(1);
 }
 
-// Start the application
-const server = spawn('node', [serverEntry], {
-  stdio: 'inherit',
-  shell: false,
-  env: process.env
-});
+// For static builds, we need to serve static files
+if (isStaticBuild) {
+  console.log('🌐 Starting static file server...');
+  const server = spawn('npx', ['serve', '-s', 'build/client', '-l', process.env.PORT], {
+    stdio: 'inherit',
+    shell: false,
+    env: process.env
+  });
 
-// Handle server process
-server.on('error', (error) => {
-  console.error('❌ Failed to start server:', error);
-  process.exit(1);
-});
+  // Handle server process
+  server.on('error', (error) => {
+    console.error('❌ Failed to start server:', error);
+    process.exit(1);
+  });
 
-server.on('close', (code) => {
-  console.log(`📊 Server exited with code: ${code}`);
-  process.exit(code);
-});
+  server.on('close', (code) => {
+    console.log(`📊 Server exited with code: ${code}`);
+    process.exit(code);
+  });
 
-// Graceful shutdown
-process.on('SIGTERM', () => {
-  console.log('🛑 Received SIGTERM, shutting down gracefully');
-  server.kill('SIGTERM');
-});
+  // Graceful shutdown
+  process.on('SIGTERM', () => {
+    console.log('🛑 Received SIGTERM, shutting down gracefully');
+    server.kill('SIGTERM');
+  });
 
-process.on('SIGINT', () => {
-  console.log('🛑 Received SIGINT, shutting down gracefully');
-  server.kill('SIGINT');
-});
+  process.on('SIGINT', () => {
+    console.log('🛑 Received SIGINT, shutting down gracefully');
+    server.kill('SIGINT');
+  });
+} else {
+  // Start the application directly with built server
+  const server = spawn('node', [serverEntry], {
+    stdio: 'inherit',
+    shell: false,
+    env: process.env
+  });
+
+  // Handle server process
+  server.on('error', (error) => {
+    console.error('❌ Failed to start server:', error);
+    process.exit(1);
+  });
+
+  server.on('close', (code) => {
+    console.log(`📊 Server exited with code: ${code}`);
+    process.exit(code);
+  });
+
+  // Graceful shutdown
+  process.on('SIGTERM', () => {
+    console.log('🛑 Received SIGTERM, shutting down gracefully');
+    server.kill('SIGTERM');
+  });
+
+  process.on('SIGINT', () => {
+    console.log('🛑 Received SIGINT, shutting down gracefully');
+    server.kill('SIGINT');
+  });
+}
