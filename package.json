@@ -8,7 +8,7 @@
 	"scripts": {
 		"dev": "react-router dev",
 		"typecheck": "react-router typegen && tsc --noEmit",
-		"build": "react-router build",
+		"build": "vite build",
 		"start": "react-router serve",
 		"start:azure": "node start-azure.js",
 		"serve": "node build/server/index.js",
