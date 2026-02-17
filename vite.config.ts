@@ -33,40 +33,23 @@ export default defineConfig({
       'lightningcss',
     ],
   },
-  logLevel: 'error', // Reduce log verbosity to prevent object dumps
+  logLevel: 'error',
   plugins: [
-    nextPublicProcessEnv(),
-    restartEnvFileChange(),
     reactRouterHonoServer({
       serverEntryPoint: './__create/index.ts',
       runtime: 'node',
     }),
     babel({
-      include: ['src/**/*.{js,jsx,ts,tsx}'], // or RegExp: /src\/.*\.[tj]sx?$/
-      exclude: [/node_modules/, /useDevServerHeartbeat\.ts$/], // skip everything else and heartbeat file
+      include: ['src/**/*.{js,jsx,ts,tsx}'],
+      exclude: [/node_modules/, /useDevServerHeartbeat\.ts$/],
       babelConfig: {
-        babelrc: false, // don't merge other Babel files
+        babelrc: false,
         configFile: false,
         plugins: ['styled-jsx/babel'],
       },
     }),
-    restart({
-      restart: [
-        'src/**/page.jsx',
-        'src/**/page.tsx',
-        'src/**/layout.jsx',
-        'src/**/layout.tsx',
-        'src/**/route.js',
-        'src/**/route.ts',
-      ],
-    }),
-    consoleToParent(),
-    loadFontsFromTailwindSource(),
-    addRenderIds(),
     reactRouter(),
     tsconfigPaths(),
-    aliases(),
-    layoutWrapperPlugin(),
   ],
   resolve: {
     alias: {
@@ -91,17 +74,14 @@ export default defineConfig({
         {
           name: 'copy-api-routes',
           writeBundle() {
-            // Copy API routes to server build directory for production
             const srcApiDir = './src/app/api';
             const destApiDir = './build/server/src/app/api';
             
             if (existsSync(srcApiDir)) {
-              // Create destination directory if it doesn't exist
               if (!existsSync(destApiDir)) {
                 mkdirSync(destApiDir, { recursive: true });
               }
               
-              // Copy all route files recursively
               function copyDirectory(src: string, dest: string) {
                 const entries = readdirSync(src, { withFileTypes: true });
                 
@@ -127,25 +107,8 @@ export default defineConfig({
         }
       ]
     },
-    // Optimize build for production
     minify: 'esbuild',
     sourcemap: false,
     target: 'node18',
-  },
-  server: {
-    allowedHosts: true,
-    host: '0.0.0.0',
-    port: 4001,
-    hmr: {
-      overlay: false,
-    },
-    watch: {
-      usePolling: true,
-      interval: 300,
-      ignored: ['**/src/app/api/**'], // ignore API routes for HMR
-    },
-    warmup: {
-      clientFiles: ['./src/app/**/*', './src/app/root.tsx', './src/app/routes.ts'],
-    },
   },
 });
