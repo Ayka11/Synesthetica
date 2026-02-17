@@ -16,10 +16,10 @@ console.log(`📍 Environment: ${process.env.NODE_ENV}`);
 console.log(`🌐 Port: ${process.env.PORT}`);
 console.log(`🏠 Host: ${process.env.HOST}`);
 
-// Start the application
-const server = spawn('npm', ['start'], {
+// Start the application directly with built server
+const server = spawn('node', ['build/server/index.js'], {
   stdio: 'inherit',
-  shell: true,
+  shell: false,
   env: process.env
 });
 
