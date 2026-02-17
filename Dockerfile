@@ -28,12 +28,12 @@ RUN npm install --legacy-peer-deps && npm cache clean --force
 # Copy source code
 COPY . .
 
-# Build application with direct vite command
+# Build application with react-router build
 ENV NODE_OPTIONS="--max-old-space-size=4096 --no-warnings"
 ENV GENERATE_SOURCEMAP=false
 ENV NODE_ENV=production
 ENV VITE_DISABLE_WATCH=true
-RUN npx vite build --mode production --logLevel error
+RUN timeout 300 npm run build --legacy-peer-deps
 
 # Production stage
 FROM node:24-alpine AS production
