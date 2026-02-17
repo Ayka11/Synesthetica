@@ -4,6 +4,7 @@ import { reactRouterHonoServer } from 'react-router-hono-server/dev';
 import { defineConfig } from 'vite';
 import tsconfigPaths from 'vite-tsconfig-paths';
 import { loadFontsFromTailwindSource } from './plugins/loadFontsFromTailwindSource';
+import babel from 'vite-plugin-babel';
 
 export default defineConfig({
   // Keep them available via import.meta.env.NEXT_PUBLIC_*
@@ -15,6 +16,15 @@ export default defineConfig({
       runtime: 'node',
     }),
     loadFontsFromTailwindSource(),
+    babel({
+      include: ['src/**/*.{js,jsx,ts,tsx}'],
+      exclude: [/node_modules/, /useDevServerHeartbeat\.ts$/],
+      babelConfig: {
+        babelrc: false,
+        configFile: false,
+        plugins: ['styled-jsx/babel'],
+      },
+    }),
     reactRouter(),
     tsconfigPaths(),
   ],
