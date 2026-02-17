@@ -33,18 +33,10 @@ export default defineConfig({
       'lightningcss',
     ],
   },
-  logLevel: 'info',
+  logLevel: 'error', // Reduce log verbosity to prevent object dumps
   plugins: [
     nextPublicProcessEnv(),
     restartEnvFileChange(),
-    {
-      name: 'ignore-heartbeat-file',
-      load(id) {
-        if (id.includes('useDevServerHeartbeat.ts')) {
-          return '';
-        }
-      }
-    },
     reactRouterHonoServer({
       serverEntryPoint: './__create/index.ts',
       runtime: 'node',
@@ -53,7 +45,7 @@ export default defineConfig({
       include: ['src/**/*.{js,jsx,ts,tsx}'], // or RegExp: /src\/.*\.[tj]sx?$/
       exclude: [/node_modules/, /useDevServerHeartbeat\.ts$/], // skip everything else and heartbeat file
       babelConfig: {
-        babelrc: false, // don’t merge other Babel files
+        babelrc: false, // don't merge other Babel files
         configFile: false,
         plugins: ['styled-jsx/babel'],
       },

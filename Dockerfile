@@ -28,10 +28,11 @@ RUN npm install --legacy-peer-deps && npm cache clean --force
 # Copy source code
 COPY . .
 
-# Build the application with increased memory
+# Build the application with increased memory and debugging
 ENV NODE_OPTIONS="--max-old-space-size=4096"
 ENV GENERATE_SOURCEMAP=false
-RUN npm run build --legacy-peer-deps
+ENV NODE_ENV=production
+RUN npm run build --legacy-peer-deps --verbose
 
 # Production stage
 FROM node:24-alpine AS production
