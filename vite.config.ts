@@ -1,6 +1,5 @@
 import path from 'node:path';
 import { reactRouter } from '@react-router/dev/vite';
-import { reactRouterHonoServer } from 'react-router-hono-server/dev';
 import { defineConfig } from 'vite';
 import tsconfigPaths from 'vite-tsconfig-paths';
 import { loadFontsFromTailwindSource } from './plugins/loadFontsFromTailwindSource';
@@ -10,10 +9,6 @@ export default defineConfig({
   envPrefix: 'NEXT_PUBLIC_',
   logLevel: 'silent',
   plugins: [
-    reactRouterHonoServer({
-      serverEntryPoint: './__create/index.ts',
-      runtime: 'node',
-    }),
     loadFontsFromTailwindSource(),
     reactRouter(),
     tsconfigPaths(),
@@ -30,10 +25,6 @@ export default defineConfig({
     dedupe: ['react', 'react-dom'],
   },
   clearScreen: false,
-  ssr: {
-    noExternal: [],
-    external: ['src/__create/useDevServerHeartbeat.ts'],
-  },
   build: {
     rollupOptions: {
       external: ['fs', 'path', 'src/__create/useDevServerHeartbeat.ts'],
