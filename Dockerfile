@@ -56,6 +56,7 @@ WORKDIR /app
 COPY --from=base /app/build ./build
 COPY --from=base /app/package.json ./package.json
 COPY --from=base /app/package-lock.json ./package-lock.json
+COPY --from=base /app/start-azure.js ./start-azure.js
 
 # Install only production dependencies
 RUN npm ci --production --legacy-peer-deps && npm cache clean --force
