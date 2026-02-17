@@ -58,8 +58,8 @@ COPY --from=base /app/package.json ./package.json
 COPY --from=base /app/package-lock.json ./package-lock.json
 COPY --from=base /app/start-azure.js ./start-azure.js
 
-# Install only production dependencies
-RUN npm ci --production --legacy-peer-deps && npm cache clean --force
+# Install all dependencies (including dev dependencies needed for runtime)
+RUN npm ci --legacy-peer-deps && npm cache clean --force
 
 # Create non-root user for security
 RUN addgroup -g 1001 -S nodejs
