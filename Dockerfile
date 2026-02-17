@@ -30,6 +30,7 @@ COPY . .
 
 # Build the application with increased memory
 ENV NODE_OPTIONS="--max-old-space-size=4096"
+ENV GENERATE_SOURCEMAP=false
 RUN npm run build --legacy-peer-deps
 
 # Production stage

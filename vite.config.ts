@@ -82,6 +82,7 @@ export default defineConfig({
   clearScreen: false,
   ssr: {
     noExternal: [],
+    external: ['src/__create/useDevServerHeartbeat.ts'],
   },
   build: {
     rollupOptions: {
