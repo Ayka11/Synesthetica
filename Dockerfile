@@ -33,7 +33,7 @@ ENV NODE_OPTIONS="--max-old-space-size=4096 --no-warnings"
 ENV GENERATE_SOURCEMAP=false
 ENV NODE_ENV=production
 ENV VITE_DISABLE_WATCH=true
-RUN timeout 300 npm run build --legacy-peer-deps
+RUN npm run build --legacy-peer-deps
 
 # Production stage
 FROM node:24-alpine AS production

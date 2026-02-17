@@ -3,6 +3,7 @@ import { reactRouter } from '@react-router/dev/vite';
 import { reactRouterHonoServer } from 'react-router-hono-server/dev';
 import { defineConfig } from 'vite';
 import tsconfigPaths from 'vite-tsconfig-paths';
+import { loadFontsFromTailwindSource } from './plugins/loadFontsFromTailwindSource';
 
 export default defineConfig({
   // Keep them available via import.meta.env.NEXT_PUBLIC_*
@@ -13,6 +14,7 @@ export default defineConfig({
       serverEntryPoint: './__create/index.ts',
       runtime: 'node',
     }),
+    loadFontsFromTailwindSource(),
     reactRouter(),
     tsconfigPaths(),
   ],
