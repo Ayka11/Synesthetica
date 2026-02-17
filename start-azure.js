@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 
 // Azure App Service startup script
-const { spawn } = require('child_process');
-const path = require('path');
+import { spawn } from 'child_process';
+import path from 'path';
 
 // Set default environment variables
 process.env.NODE_ENV = process.env.NODE_ENV || 'production';
