@@ -71,42 +71,6 @@ export default defineConfig({
   build: {
     rollupOptions: {
       external: ['fs', 'path', 'src/__create/useDevServerHeartbeat.ts'],
-      plugins: [
-        {
-          name: 'copy-api-routes',
-          writeBundle() {
-            const srcApiDir = './src/app/api';
-            const destApiDir = './build/server/src/app/api';
-            
-            if (existsSync(srcApiDir)) {
-              if (!existsSync(destApiDir)) {
-                mkdirSync(destApiDir, { recursive: true });
-              }
-              
-              function copyDirectory(src: string, dest: string) {
-                const entries = readdirSync(src, { withFileTypes: true });
-                
-                for (const entry of entries) {
-                  const srcPath = join(src, entry.name);
-                  const destPath = join(dest, entry.name);
-                  
-                  if (entry.isDirectory()) {
-                    if (!existsSync(destPath)) {
-                      mkdirSync(destPath, { recursive: true });
-                    }
-                    copyDirectory(srcPath, destPath);
-                  } else if (entry.name === 'route.js') {
-                    copyFileSync(srcPath, destPath);
-                  }
-                }
-              }
-              
-              copyDirectory(srcApiDir, destApiDir);
-              console.log('✅ API routes copied to build/server/src/app/api');
-            }
-          }
-        }
-      ]
     },
     minify: 'esbuild',
     sourcemap: false,
