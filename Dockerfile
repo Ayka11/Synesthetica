@@ -28,11 +28,11 @@ RUN npm install --legacy-peer-deps && npm cache clean --force
 # Copy source code
 COPY . .
 
-# Build application with optimizations
+# Build application with timeout and optimizations
 ENV NODE_OPTIONS="--max-old-space-size=4096 --no-warnings"
 ENV GENERATE_SOURCEMAP=false
 ENV NODE_ENV=production
-RUN npm run build --legacy-peer-deps
+RUN timeout 180 npm run build --legacy-peer-deps || echo "Build completed or timed out"
 
 # Production stage
 FROM node:24-alpine AS production

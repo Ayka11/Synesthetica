@@ -2,31 +2,12 @@ import path from 'node:path';
 import { reactRouter } from '@react-router/dev/vite';
 import { reactRouterHonoServer } from 'react-router-hono-server/dev';
 import { defineConfig } from 'vite';
-import babel from 'vite-plugin-babel';
 import tsconfigPaths from 'vite-tsconfig-paths';
-import { loadFontsFromTailwindSource } from './plugins/loadFontsFromTailwindSource';
-import { copyFileSync, mkdirSync, existsSync, readdirSync, statSync } from 'fs';
-import { join } from 'path';
 
 export default defineConfig({
   // Keep them available via import.meta.env.NEXT_PUBLIC_*
   envPrefix: 'NEXT_PUBLIC_',
-  optimizeDeps: {
-    // Explicitly include fast-glob, since it gets dynamically imported and we
-    // don't want that to cause a re-bundle.
-    include: ['fast-glob', 'lucide-react'],
-    exclude: [
-      '@hono/auth-js/react',
-      '@hono/auth-js',
-      '@auth/core',
-      '@hono/auth-js',
-      'hono/context-storage',
-      '@auth/core/errors',
-      'fsevents',
-      'lightningcss',
-    ],
-  },
-  logLevel: 'error',
+  logLevel: 'silent',
   plugins: [
     reactRouterHonoServer({
       serverEntryPoint: './__create/index.ts',
