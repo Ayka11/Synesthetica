@@ -2,6 +2,7 @@
 
 // Azure App Service startup script
 import { spawn } from 'child_process';
+import { readdirSync, existsSync } from 'fs';
 import path from 'path';
 
 // Set default environment variables
@@ -16,8 +17,40 @@ console.log(`📍 Environment: ${process.env.NODE_ENV}`);
 console.log(`🌐 Port: ${process.env.PORT}`);
 console.log(`🏠 Host: ${process.env.HOST}`);
 
-// Start the application directly with built server
-const server = spawn('node', ['build/server/index.js'], {
+// Check what files are available in build directory
+console.log('🔍 Checking build directory...');
+if (existsSync('./build')) {
+  const files = readdirSync('./build', { recursive: true });
+  console.log('📁 Build directory contents:', files);
+} else {
+  console.log('❌ Build directory not found');
+  process.exit(1);
+}
+
+// Try different possible server entry points
+const possibleEntries = [
+  './build/server/index.js',
+  './build/server/assets/server-build.js',
+  './build/server/server.js',
+  './build/index.js'
+];
+
+let serverEntry = null;
+for (const entry of possibleEntries) {
+  if (existsSync(entry)) {
+    serverEntry = entry;
+    console.log(`✅ Found server entry: ${entry}`);
+    break;
+  }
+}
+
+if (!serverEntry) {
+  console.log('❌ No server entry point found');
+  process.exit(1);
+}
+
+// Start the application
+const server = spawn('node', [serverEntry], {
   stdio: 'inherit',
   shell: false,
   env: process.env
