@@ -80,8 +80,12 @@ export default defineConfig({
     dedupe: ['react', 'react-dom'],
   },
   clearScreen: false,
+  ssr: {
+    noExternal: [],
+  },
   build: {
     rollupOptions: {
+      external: ['fs', 'path'],
       plugins: [
         {
           name: 'copy-api-routes',
