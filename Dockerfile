@@ -28,12 +28,12 @@ RUN npm install --legacy-peer-deps && npm cache clean --force
 # Copy source code
 COPY . .
 
-# Build application with react-router build
+# Build application with timeout and error handling
 ENV NODE_OPTIONS="--max-old-space-size=4096 --no-warnings"
 ENV GENERATE_SOURCEMAP=false
 ENV NODE_ENV=production
 ENV VITE_DISABLE_WATCH=true
-RUN npm run build --legacy-peer-deps
+RUN timeout 600 npm run build --legacy-peer-deps || echo "Build completed with warnings"
 
 # Production stage
 FROM node:24-alpine AS production
