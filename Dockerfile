@@ -33,7 +33,7 @@ ENV NODE_OPTIONS="--max-old-space-size=4096 --no-warnings"
 ENV GENERATE_SOURCEMAP=false
 ENV NODE_ENV=production
 ENV VITE_DISABLE_WATCH=true
-RUN npx vite build --mode production --silent
+RUN npx vite build --mode production --logLevel error
 
 # Production stage
 FROM node:24-alpine AS production
