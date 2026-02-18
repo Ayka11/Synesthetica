@@ -3,8 +3,8 @@ services:
     name: synesthetica
     env: node
     plan: free
-    buildCommand: npm run build
-    startCommand: npm start
+    buildCommand: npm install && npm run build
+    startCommand: node ./build/server/index.js
     staticPublishPath: build
     healthCheckPath: /
     envVars:
