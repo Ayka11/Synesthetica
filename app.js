@@ -1,7 +1,23 @@
-console.log("=== app.js file loaded successfully ===");
+console.log("=== app.js STARTED at", new Date().toISOString());
 console.log("Node version:", process.version);
-console.log("Current working directory:", process.cwd());
-console.log("Environment variables (PORT):", process.env.PORT || "not set");
+console.log("PORT env:", process.env.PORT || "not set");
+console.log("CWD:", process.cwd());
+console.log("Files in dir:", require('fs').readdirSync('.'));
+console.log("app.js exists:", require('fs').existsSync('./app.js'));
+console.log("app.js content preview:", require('fs').readFileSync('./app.js', 'utf8').substring(0, 200));
+
+setInterval(() => {
+  console.log("=== ALIVE TICK at", new Date().toISOString());
+}, 5000);
+
+const port = process.env.PORT || 3000;
+require('http').createServer((req, res) => {
+  console.log("=== REQUEST ===", req.method, req.url);
+  res.writeHead(200, {'Content-Type': 'text/plain'});
+  res.end('Hello Render - working app.js at ' + new Date().toISOString());
+}).listen(port, '0.0.0.0', () => {
+  console.log("=== SERVER LISTENING on port", port);
+});
 
 process.on('uncaughtException', (err) => {
   console.error("UNCAUGHT EXCEPTION:", err.stack || err);
@@ -12,9 +28,6 @@ process.on('unhandledRejection', (reason, promise) => {
   console.error("UNHANDLED REJECTION at:", promise, "reason:", reason);
   process.exit(1);
 });
-
-const http = require('http');
-const port = process.env.PORT || 3000;
 
 console.log(`Attempting to listen on port ${port}`);
 
