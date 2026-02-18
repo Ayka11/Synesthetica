@@ -22,6 +22,16 @@ console.log('🔍 Checking build directory...');
 if (existsSync('./build')) {
   const files = readdirSync('./build', { recursive: true });
   console.log('📁 Build directory contents:', files);
+  
+  // Check specifically for HTML files
+  const htmlFiles = files.filter(file => file.endsWith('.html'));
+  console.log('📄 HTML files found:', htmlFiles);
+  
+  // Check if there's a client directory with HTML
+  const clientHtmlExists = existsSync('./build/client/index.html');
+  const rootHtmlExists = existsSync('./build/index.html');
+  console.log(`📄 client/index.html exists: ${clientHtmlExists}`);
+  console.log(`📄 index.html exists: ${rootHtmlExists}`);
 } else {
   console.log('❌ Build directory not found');
   process.exit(1);
