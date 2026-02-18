@@ -1,20 +1,14 @@
-# Use Node 22 LTS + alpine for latest compatibility
-FROM node:22-alpine
+# Use current LTS Node + small alpine base
+FROM node:20-alpine
 
-# Set working directory
+# Set working directory inside container
 WORKDIR /app
 
-# Copy package files first (for better layer caching)
-COPY package*.json ./
-
-# Install dependencies (only production)
-RUN npm install --production --no-optional
-
-# Copy the rest of your code
+# Copy your application code
 COPY . .
 
-# Expose port (informational only - Render uses env PORT)
+# Informational (Render uses dashboard port setting)
 EXPOSE 3000
 
-# Run the app (use array syntax)
+# Start the app (array form is best practice)
 CMD ["node", "app.js"]
