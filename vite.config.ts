@@ -32,6 +32,9 @@ export default defineConfig({
     minify: 'esbuild',
     sourcemap: false,
     target: 'node18',
+    // Force SPA mode to generate HTML
+    outDir: 'build',
+    emptyOutDir: true,
   },
   ssr: {
     noExternal: [],
