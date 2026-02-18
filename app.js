@@ -1,3 +1,5 @@
+const http = require('http');
+
 console.log("=== app.js STARTED at", new Date().toISOString());
 console.log("Node version:", process.version);
 console.log("PORT env:", process.env.PORT || "not set");
@@ -10,12 +12,14 @@ setInterval(() => {
   console.log("=== ALIVE TICK at", new Date().toISOString());
 }, 5000);
 
-const port = process.env.PORT || 3000;
-require('http').createServer((req, res) => {
+const port = process.env.PORT || 9000;
+const app = http.createServer((req, res) => {
   console.log("=== REQUEST ===", req.method, req.url);
   res.writeHead(200, {'Content-Type': 'text/plain'});
   res.end('Hello Render - working app.js at ' + new Date().toISOString());
-}).listen(port, '0.0.0.0', () => {
+});
+
+app.listen(port, '0.0.0.0', () => {
   console.log("=== SERVER LISTENING on port", port);
 });
 

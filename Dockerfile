@@ -21,7 +21,7 @@ RUN echo "=== Dockerfile: Build complete ==="
 RUN ls -la
 
 # Informational (Render uses dashboard port setting)
-EXPOSE 3000
+EXPOSE 9000
 
 # Start the app with wrapper to force output
 CMD ["sh", "-c", "echo '=== CMD starting ===' && node app.js || echo 'Node failed with exit code $?'"]
