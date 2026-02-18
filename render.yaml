@@ -1,11 +1,12 @@
 services:
   - type: web
-    name: synesthetica
+    name: synesthetica-web
     env: node
     plan: free
-    buildCommand: "npm install && npm run build"
-    startCommand: "npm start"
+    buildCommand: npm install && npm run build
+    startCommand: npm start
     staticPublishPath: build
+    healthCheckPath: /
     envVars:
       - key: NODE_ENV
         value: production
