@@ -1,5 +1,5 @@
-# Use latest LTS Node + alpine for small size
-FROM node:20-alpine
+# Use Node 22 LTS + alpine for latest compatibility
+FROM node:22-alpine
 
 # Set working directory
 WORKDIR /app
