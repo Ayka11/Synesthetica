@@ -1,4 +1,4 @@
-FROM node:24-alpine
+FROM node:18-alpine
 
 WORKDIR /app
 
@@ -8,6 +8,6 @@ RUN npm install
 COPY . .
 RUN npm run build
 
-EXPOSE 8080
+EXPOSE 3000
 
-CMD ["node", "-e", "require('./start-basic.js')"]
+CMD ["npm", "run", "start:azure"]
