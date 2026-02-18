@@ -8,9 +8,6 @@ RUN npm install
 COPY . .
 RUN npm run build
 
-COPY --from=0 /app/build ./build
-COPY --from=0 /app/package*.json ./
-
 EXPOSE 8080
 
-CMD ["node", "start-basic.js"]
+CMD ["node", "-e", "require('./start-basic.js')"]
