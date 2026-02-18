@@ -2,16 +2,15 @@ import path from 'node:path';
 import { reactRouter } from '@react-router/dev/vite';
 import { defineConfig } from 'vite';
 import tsconfigPaths from 'vite-tsconfig-paths';
-import { loadFontsFromTailwindSource } from './plugins/loadFontsFromTailwindSource';
+import tailwindcss from '@tailwindcss/vite';
 
 export default defineConfig({
-  // Keep them available via import.meta.env.NEXT_PUBLIC_*
   envPrefix: 'NEXT_PUBLIC_',
   logLevel: 'error',
   plugins: [
-    loadFontsFromTailwindSource(),
     reactRouter(),
     tsconfigPaths(),
+    tailwindcss(),
   ],
   resolve: {
     alias: {
@@ -32,10 +31,8 @@ export default defineConfig({
     minify: 'esbuild',
     sourcemap: false,
     target: 'node18',
-    // Force SPA mode to generate HTML
     outDir: 'build',
     emptyOutDir: true,
-    // Disable SSR to force client-side build
     ssr: false,
   },
 });
