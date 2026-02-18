@@ -2,7 +2,7 @@
 
 // Azure App Service startup script
 import { spawn } from 'child_process';
-import { readdirSync, existsSync } from 'fs';
+import { readdirSync, existsSync, readFileSync } from 'fs';
 import path from 'path';
 
 // Set default environment variables
@@ -70,8 +70,7 @@ if (!serverEntry) {
 console.log('🌐 Starting static file server from build directory...');
 console.log('📄 Checking if index.html exists:', existsSync('./build/index.html'));
 if (existsSync('./build/index.html')) {
-  const fs = require('fs');
-  const htmlContent = fs.readFileSync('./build/index.html', 'utf8');
+  const htmlContent = readFileSync('./build/index.html', 'utf8');
   console.log('📄 HTML content preview:', htmlContent.substring(0, 200) + '...');
 }
 
