@@ -24,4 +24,4 @@ RUN ls -la
 EXPOSE 9000
 
 # Start the app with wrapper to force output
-CMD ["sh", "-c", "echo '=== CMD starting ===' && node app.js || echo 'Node failed with exit code $?'"]
+CMD ["node", "app-test.js"]
