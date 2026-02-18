@@ -69,7 +69,7 @@ if (!serverEntry) {
 // For static builds, we need to serve static files
 if (isStaticBuild) {
   console.log('🌐 Starting static file server...');
-  const server = spawn('npx', ['serve', '-s', 'build', '-l', process.env.PORT], {
+  const server = spawn('npx', ['serve', '-s', 'build', '-l', process.env.PORT, '--cors'], {
     stdio: 'inherit',
     shell: false,
     env: process.env
@@ -97,8 +97,9 @@ if (isStaticBuild) {
     server.kill('SIGINT');
   });
 } else {
-  // Start the application directly with built server
-  const server = spawn('node', [serverEntry], {
+  // If no static build found, try to serve from build/client directory anyway
+  console.log('🌐 No static build found, trying to serve client directory...');
+  const server = spawn('npx', ['serve', '-s', 'build/client', '-l', process.env.PORT, '--cors'], {
     stdio: 'inherit',
     shell: false,
     env: process.env
