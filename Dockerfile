@@ -14,7 +14,7 @@ COPY package*.json ./
 RUN npm install --production --no-optional || echo "No package.json - skipping install"
 
 # Copy your application code
-COPY . .
+COPY app-test.js .
 
 # Debug: show build complete and list files
 RUN echo "=== Dockerfile: Build complete ==="
