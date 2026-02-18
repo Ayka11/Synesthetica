@@ -37,78 +37,48 @@ if (existsSync('./build')) {
   process.exit(1);
 }
 
-// Try different possible server entry points for client-side builds
-const possibleEntries = [
-  './build/client/index.html', // Static HTML file for client-side builds
-  './build/index.html', // Alternative static HTML location
-  './build/server/index.js',
-  './build/server/assets/server-build.js',
-  './build/server/server.js',
-  './build/index.js'
-];
+// Simple static server using Node.js built-in modules
+console.log('🌐 Starting simple static file server...');
+const http = await import('http');
+const url = await import('url');
 
-let serverEntry = null;
-let isStaticBuild = false;
-
-for (const entry of possibleEntries) {
-  if (existsSync(entry)) {
-    serverEntry = entry;
-    if (entry.includes('client/index.html')) {
-      isStaticBuild = true;
-    }
-    console.log(`✅ Found entry: ${entry} (${isStaticBuild ? 'static' : 'server'})`);
-    break;
+const server = http.createServer((req, res) => {
+  const parsedUrl = url.parse(req.url);
+  let pathname = parsedUrl.pathname;
+  
+  // Default to index.html for root path
+  if (pathname === '/') {
+    pathname = '/index.html';
   }
-}
+  
+  const filePath = path.join(process.cwd(), 'build', pathname);
+  
+  try {
+    const data = readFileSync(filePath);
+    const ext = path.extname(filePath);
+    
+    // Set content type based on file extension
+    const contentType = {
+      '.html': 'text/html',
+      '.js': 'application/javascript',
+      '.css': 'text/css',
+      '.json': 'application/json'
+    }[ext] || 'text/plain';
+    
+    res.writeHead(200, { 'Content-Type': contentType });
+    res.end(data);
+  } catch (error) {
+    res.writeHead(404);
+    res.end('File not found');
+  }
+});
 
-if (!serverEntry) {
-  console.log('❌ No server entry point found, but trying to serve anyway...');
-  // Don't exit, try to serve anyway
-}
-
-// Always try to serve from build directory first
-console.log('🌐 Starting static file server from build directory...');
-console.log('📄 Checking if index.html exists:', existsSync('./build/index.html'));
-if (existsSync('./build/index.html')) {
-  const htmlContent = readFileSync('./build/index.html', 'utf8');
-  console.log('📄 HTML content preview:', htmlContent.substring(0, 200) + '...');
-}
-
-// Check manifest file for correct entry point
-if (existsSync('./build/client/.vite/manifest.json')) {
-  const manifestContent = JSON.parse(readFileSync('./build/client/.vite/manifest.json', 'utf8'));
-  console.log('📋 Manifest content:', JSON.stringify(manifestContent, null, 2));
-}
-
-console.log('🚀 Starting serve command...');
-console.log('📂 Working directory:', process.cwd());
-console.log('🌐 Port:', process.env.PORT);
-console.log('📁 Build directory contents:', readdirSync('./build', { withFileTypes: true }));
-
-const server = spawn('npx', ['serve', '-s', 'build', '-l', process.env.PORT, '--cors', '--single', '--no-clipboard'], {
-  stdio: 'inherit',
-  shell: false,
-  env: process.env
+server.listen(process.env.PORT, process.env.HOST, () => {
+  console.log(`🎉 Server running at http://${process.env.HOST}:${process.env.PORT}`);
 });
 
 // Handle server process
 server.on('error', (error) => {
   console.error('❌ Failed to start server:', error);
   process.exit(1);
-});
-
-server.on('close', (code) => {
-  console.log(`📊 Server exited with code: ${code}`);
-  process.exit(code);
-});
-
-// Graceful shutdown
-process.on('SIGTERM', () => {
-  console.log('🛑 Received SIGTERM, shutting down gracefully');
-  server.kill('SIGTERM');
-});
-
-process.on('SIGINT', () => {
-  console.log('🛑 Received SIGINT, shutting down gracefully');
-  server.kill('SIGINT');
 });
