@@ -1,5 +1,20 @@
-FROM node:16
+# Use latest LTS Node + alpine for small size
+FROM node:20-alpine
+
+# Set working directory
 WORKDIR /app
-COPY app.js .
+
+# Copy package files first (for better layer caching)
+COPY package*.json ./
+
+# Install dependencies (only production)
+RUN npm install --production --no-optional
+
+# Copy the rest of your code
+COPY . .
+
+# Expose port (informational only - Render uses env PORT)
 EXPOSE 3000
+
+# Run the app (use array syntax)
 CMD ["node", "app.js"]
