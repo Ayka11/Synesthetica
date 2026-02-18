@@ -80,7 +80,12 @@ if (existsSync('./build/client/.vite/manifest.json')) {
   console.log('📋 Manifest content:', JSON.stringify(manifestContent, null, 2));
 }
 
-const server = spawn('npx', ['serve', '-s', 'build', '-l', process.env.PORT, '--cors', '--single'], {
+console.log('🚀 Starting serve command...');
+console.log('📂 Working directory:', process.cwd());
+console.log('🌐 Port:', process.env.PORT);
+console.log('📁 Build directory contents:', readdirSync('./build', { withFileTypes: true }));
+
+const server = spawn('npx', ['serve', '-s', 'build', '-l', process.env.PORT, '--cors', '--single', '--no-clipboard'], {
   stdio: 'inherit',
   shell: false,
   env: process.env
