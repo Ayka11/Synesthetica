@@ -30,6 +30,7 @@ if (existsSync('./build')) {
 // Try different possible server entry points for client-side builds
 const possibleEntries = [
   './build/client/index.html', // Static HTML file for client-side builds
+  './build/index.html', // Alternative static HTML location
   './build/server/index.js',
   './build/server/assets/server-build.js',
   './build/server/server.js',
@@ -58,7 +59,7 @@ if (!serverEntry) {
 // For static builds, we need to serve static files
 if (isStaticBuild) {
   console.log('🌐 Starting static file server...');
-  const server = spawn('npx', ['serve', '-s', 'build/client', '-l', process.env.PORT], {
+  const server = spawn('npx', ['serve', '-s', 'build', '-l', process.env.PORT], {
     stdio: 'inherit',
     shell: false,
     env: process.env
