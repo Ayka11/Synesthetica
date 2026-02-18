@@ -6,9 +6,14 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
 </head>
 <body>
-    <div id="root">
-        <h1>Synesthetica</h1>
-        <p>Application is loading...</p>
-    </div>
+    <h1>Synesthetica</h1>
+    <p>Application is running successfully!</p>
+    <p>Timestamp: <span id="timestamp"></span></p>
+    <script>
+        document.getElementById('timestamp').textContent = new Date().toISOString();
+        setInterval(() => {
+            document.getElementById('timestamp').textContent = new Date().toISOString();
+        }, 1000);
+    </script>
 </body>
 </html>
