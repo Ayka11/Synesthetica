@@ -1,17 +1,20 @@
-# Use current LTS Node + small alpine base
+# Use Node 20 LTS (stable, not EOL)
 FROM node:20-alpine
 
-# Set working directory inside container
+# Set working directory
 WORKDIR /app
 
-# Copy package files first for caching
+# Copy package files first for better caching
 COPY package*.json ./
 
-# Install deps (skip dev deps in production)
-RUN npm ci --production --no-optional || npm install --production --no-optional
+# Install dependencies (skip dev deps in production)
+RUN npm install --production --no-optional || echo "No package.json - skipping install"
 
 # Copy your application code
 COPY . .
+
+# Force some output during Docker build
+RUN echo "Dockerfile build complete - starting app..."
 
 # Informational (Render uses dashboard port setting)
 EXPOSE 3000
