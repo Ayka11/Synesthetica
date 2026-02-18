@@ -10,7 +10,7 @@
 		"typecheck": "react-router typegen && tsc --noEmit",
 		"build": "vite build",
 		"start": "react-router serve",
-		"start:azure": "node start-azure.js",
+		"start:azure": "node start-simple.js",
 		"serve": "node build/server/index.js",
 		"deploy": "npm run build && npm run start"
 	},
