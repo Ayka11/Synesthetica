@@ -4,6 +4,8 @@
 import { spawn } from 'child_process';
 import { readdirSync, existsSync, readFileSync } from 'fs';
 import path from 'path';
+import http from 'http';
+import { fileURLToPath } from 'url';
 
 // Set default environment variables
 process.env.NODE_ENV = process.env.NODE_ENV || 'production';
@@ -39,12 +41,10 @@ if (existsSync('./build')) {
 
 // Simple static server using Node.js built-in modules
 console.log('🌐 Starting simple static file server...');
-const http = await import('http');
-const url = await import('url');
 
 const server = http.createServer((req, res) => {
-  const parsedUrl = url.parse(req.url);
-  let pathname = parsedUrl.pathname;
+  const url = new URL(req.url, `http://${req.headers.host}`);
+  let pathname = url.pathname;
   
   // Default to index.html for root path
   if (pathname === '/') {
