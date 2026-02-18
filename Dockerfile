@@ -13,4 +13,4 @@ COPY --from=0 /app/package*.json ./
 
 EXPOSE 8080
 
-CMD ["node", "start-simple.js"]
+CMD ["node", "start-basic.js"]
