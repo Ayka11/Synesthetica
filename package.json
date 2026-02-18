@@ -8,7 +8,7 @@
 	"scripts": {
 		"dev": "react-router dev",
 		"typecheck": "react-router typegen && tsc --noEmit",
-		"build": "vite build --config vite.config.prod.ts",
+		"build": "vite build --mode production --minify esbuild",
 		"start": "react-router serve",
 		"start:azure": "node start-simple.js",
 		"serve": "node build/server/index.js",
