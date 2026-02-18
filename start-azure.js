@@ -66,64 +66,32 @@ if (!serverEntry) {
   // Don't exit, try to serve anyway
 }
 
-// For static builds, we need to serve static files
-if (isStaticBuild) {
-  console.log('🌐 Starting static file server...');
-  const server = spawn('npx', ['serve', '-s', 'build', '-l', process.env.PORT, '--cors'], {
-    stdio: 'inherit',
-    shell: false,
-    env: process.env
-  });
+// Always try to serve from build directory first
+console.log('🌐 Starting static file server from build directory...');
+const server = spawn('npx', ['serve', '-s', 'build', '-l', process.env.PORT, '--cors', '--single'], {
+  stdio: 'inherit',
+  shell: false,
+  env: process.env
+});
 
-  // Handle server process
-  server.on('error', (error) => {
-    console.error('❌ Failed to start server:', error);
-    process.exit(1);
-  });
+// Handle server process
+server.on('error', (error) => {
+  console.error('❌ Failed to start server:', error);
+  process.exit(1);
+});
 
-  server.on('close', (code) => {
-    console.log(`📊 Server exited with code: ${code}`);
-    process.exit(code);
-  });
+server.on('close', (code) => {
+  console.log(`📊 Server exited with code: ${code}`);
+  process.exit(code);
+});
 
-  // Graceful shutdown
-  process.on('SIGTERM', () => {
-    console.log('🛑 Received SIGTERM, shutting down gracefully');
-    server.kill('SIGTERM');
-  });
+// Graceful shutdown
+process.on('SIGTERM', () => {
+  console.log('🛑 Received SIGTERM, shutting down gracefully');
+  server.kill('SIGTERM');
+});
 
-  process.on('SIGINT', () => {
-    console.log('🛑 Received SIGINT, shutting down gracefully');
-    server.kill('SIGINT');
-  });
-} else {
-  // If no static build found, try to serve from build/client directory anyway
-  console.log('🌐 No static build found, trying to serve client directory...');
-  const server = spawn('npx', ['serve', '-s', 'build/client', '-l', process.env.PORT, '--cors'], {
-    stdio: 'inherit',
-    shell: false,
-    env: process.env
-  });
-
-  // Handle server process
-  server.on('error', (error) => {
-    console.error('❌ Failed to start server:', error);
-    process.exit(1);
-  });
-
-  server.on('close', (code) => {
-    console.log(`📊 Server exited with code: ${code}`);
-    process.exit(code);
-  });
-
-  // Graceful shutdown
-  process.on('SIGTERM', () => {
-    console.log('🛑 Received SIGTERM, shutting down gracefully');
-    server.kill('SIGTERM');
-  });
-
-  process.on('SIGINT', () => {
-    console.log('🛑 Received SIGINT, shutting down gracefully');
-    server.kill('SIGINT');
-  });
-}
+process.on('SIGINT', () => {
+  console.log('🛑 Received SIGINT, shutting down gracefully');
+  server.kill('SIGINT');
+});
