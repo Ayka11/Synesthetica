@@ -74,6 +74,12 @@ if (existsSync('./build/index.html')) {
   console.log('📄 HTML content preview:', htmlContent.substring(0, 200) + '...');
 }
 
+// Check manifest file for correct entry point
+if (existsSync('./build/client/.vite/manifest.json')) {
+  const manifestContent = JSON.parse(readFileSync('./build/client/.vite/manifest.json', 'utf8'));
+  console.log('📋 Manifest content:', JSON.stringify(manifestContent, null, 2));
+}
+
 const server = spawn('npx', ['serve', '-s', 'build', '-l', process.env.PORT, '--cors', '--single'], {
   stdio: 'inherit',
   shell: false,
