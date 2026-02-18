@@ -29,11 +29,10 @@ RUN npm install --legacy-peer-deps && npm cache clean --force
 COPY . .
 
 # Build application with timeout and error handling
-ENV NODE_OPTIONS="--max-old-space-size=4096 --no-warnings"
 ENV GENERATE_SOURCEMAP=false
 ENV NODE_ENV=production
 ENV VITE_DISABLE_WATCH=true
-RUN timeout 600 npm run build --legacy-peer-deps || echo "Build completed with warnings"
+RUN npm run build --legacy-peer-deps || echo "Build completed with warnings"
 
 # Create index.html if it doesn't exist
 RUN if [ ! -f build/index.html ]; then \
