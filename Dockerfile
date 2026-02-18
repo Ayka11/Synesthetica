@@ -37,7 +37,7 @@ RUN timeout 600 npm run build --legacy-peer-deps || echo "Build completed with w
 
 # Create index.html if it doesn't exist
 RUN if [ ! -f build/index.html ]; then \
-    echo '<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Synesthetica</title><link rel="stylesheet" href="/client/assets/root-Bh_6I79V.css"></head><body><div id="root"></div><script type="module" src="/client/assets/entry.client-D7vhKiok.js"></script></body></html>' > build/index.html; \
+    echo '<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Synesthetica</title><link rel="stylesheet" href="/client/assets/root-Bh_6I79V.css"></head><body><div id="root"></div><script type="module" src="/client/assets/index-BdBqfQtS.js"></script></body></html>' > build/index.html; \
     fi
 
 # Production stage

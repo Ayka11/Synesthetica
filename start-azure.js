@@ -70,7 +70,8 @@ if (!serverEntry) {
 console.log('🌐 Starting static file server from build directory...');
 console.log('📄 Checking if index.html exists:', existsSync('./build/index.html'));
 if (existsSync('./build/index.html')) {
-  const htmlContent = require('fs').readFileSync('./build/index.html', 'utf8');
+  const fs = require('fs');
+  const htmlContent = fs.readFileSync('./build/index.html', 'utf8');
   console.log('📄 HTML content preview:', htmlContent.substring(0, 200) + '...');
 }
 
