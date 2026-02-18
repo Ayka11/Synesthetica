@@ -35,9 +35,7 @@ export default defineConfig({
     // Force SPA mode to generate HTML
     outDir: 'build',
     emptyOutDir: true,
-  },
-  ssr: {
-    noExternal: [],
-    external: ['src/__create/useDevServerHeartbeat.ts'],
+    // Disable SSR to force client-side build
+    ssr: false,
   },
 });
