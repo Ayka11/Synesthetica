@@ -4,6 +4,9 @@ FROM node:20-alpine
 # Set working directory
 WORKDIR /app
 
+# Debug: show we're building
+RUN echo "=== Dockerfile: Starting build ==="
+
 # Copy package files first for better caching
 COPY package*.json ./
 
@@ -13,11 +16,12 @@ RUN npm install --production --no-optional || echo "No package.json - skipping i
 # Copy your application code
 COPY . .
 
-# Force some output during Docker build
-RUN echo "Dockerfile build complete - starting app..."
+# Debug: show build complete and list files
+RUN echo "=== Dockerfile: Build complete ==="
+RUN ls -la
 
 # Informational (Render uses dashboard port setting)
 EXPOSE 3000
 
-# Start the app (array form is best practice)
-CMD ["node", "app.js"]
+# Start the app with wrapper to force output
+CMD ["sh", "-c", "echo '=== CMD starting ===' && node app.js || echo 'Node failed with exit code $?'"]

@@ -1,15 +1,15 @@
-console.log("Container starting - app.js loaded");
+console.log("=== app.js file loaded successfully ===");
 console.log("Node version:", process.version);
-console.log("Environment PORT:", process.env.PORT);
-console.log("Working directory:", process.cwd());
+console.log("Current working directory:", process.cwd());
+console.log("Environment variables (PORT):", process.env.PORT || "not set");
 
 process.on('uncaughtException', (err) => {
-  console.error('Uncaught Exception:', err.stack || err);
+  console.error("UNCAUGHT EXCEPTION:", err.stack || err);
   process.exit(1);
 });
 
 process.on('unhandledRejection', (reason, promise) => {
-  console.error('Unhandled Rejection at:', promise, 'reason:', reason);
+  console.error("UNHANDLED REJECTION at:", promise, "reason:", reason);
   process.exit(1);
 });
 
