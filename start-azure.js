@@ -68,6 +68,12 @@ if (!serverEntry) {
 
 // Always try to serve from build directory first
 console.log('🌐 Starting static file server from build directory...');
+console.log('📄 Checking if index.html exists:', existsSync('./build/index.html'));
+if (existsSync('./build/index.html')) {
+  const htmlContent = require('fs').readFileSync('./build/index.html', 'utf8');
+  console.log('📄 HTML content preview:', htmlContent.substring(0, 200) + '...');
+}
+
 const server = spawn('npx', ['serve', '-s', 'build', '-l', process.env.PORT, '--cors', '--single'], {
   stdio: 'inherit',
   shell: false,
