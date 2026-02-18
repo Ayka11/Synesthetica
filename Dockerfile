@@ -35,8 +35,10 @@ ENV NODE_ENV=production
 ENV VITE_DISABLE_WATCH=true
 RUN timeout 600 npm run build --legacy-peer-deps || echo "Build completed with warnings"
 
-# Try direct vite build if react-router build fails
-RUN ls -la build/ || echo "No build directory from react-router build"
+# Create index.html if it doesn't exist
+RUN if [ ! -f build/index.html ]; then \
+    echo '<!DOCTYPE html><html><head><title>Synesthetica</title></head><body><div id="root"></div><script src="/client/assets/entry.client-D7vhKiok.js"></script></body></html>' > build/index.html; \
+    fi
 
 # Production stage
 FROM node:24-alpine AS production

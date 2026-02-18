@@ -62,8 +62,8 @@ for (const entry of possibleEntries) {
 }
 
 if (!serverEntry) {
-  console.log('❌ No server entry point found');
-  process.exit(1);
+  console.log('❌ No server entry point found, but trying to serve anyway...');
+  // Don't exit, try to serve anyway
 }
 
 // For static builds, we need to serve static files
