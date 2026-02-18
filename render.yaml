@@ -1,9 +1,9 @@
 services:
   - type: web
-    name: synesthetica-web
+    name: synesthetica
     env: node
     plan: free
-    buildCommand: npm install && npm run build
+    buildCommand: npm run build
     startCommand: npm start
     staticPublishPath: build
     healthCheckPath: /
