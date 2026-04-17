@@ -1,28 +1,8 @@
-import { Piano, Guitar, Music, Bell, Waves } from 'lucide-react';
+import { Piano, Guitar, Music2, AudioWaveform, Drum, Waves } from 'lucide-react';
 import { INSTRUMENTS } from '@/constants/instruments';
 
-// Enhanced instrument definitions with icons
+// Enhanced instrument definitions with icons (matches README 6-instrument set)
 const ENHANCED_INSTRUMENTS = {
-  sine: { 
-    ...INSTRUMENTS.sine,
-    icon: Waves,
-    color: 'from-blue-400 to-cyan-400'
-  },
-  triangle: { 
-    ...INSTRUMENTS.triangle,
-    icon: Waves,
-    color: 'from-green-400 to-emerald-400'
-  },
-  sawtooth: { 
-    ...INSTRUMENTS.sawtooth,
-    icon: Waves,
-    color: 'from-orange-400 to-red-400'
-  },
-  square: { 
-    ...INSTRUMENTS.square,
-    icon: Waves,
-    color: 'from-purple-400 to-pink-400'
-  },
   piano: { 
     ...INSTRUMENTS.piano,
     icon: Piano,
@@ -33,15 +13,25 @@ const ENHANCED_INSTRUMENTS = {
     icon: Guitar,
     color: 'from-yellow-400 to-orange-400'
   },
-  strings: { 
-    ...INSTRUMENTS.strings,
-    icon: Music,
+  violin: { 
+    ...INSTRUMENTS.violin,
+    icon: Music2,
     color: 'from-rose-400 to-pink-400'
   },
-  bell: { 
-    ...INSTRUMENTS.bell,
-    icon: Bell,
+  trumpet: { 
+    ...INSTRUMENTS.trumpet,
+    icon: AudioWaveform,
     color: 'from-amber-400 to-yellow-400'
+  },
+  drums: { 
+    ...INSTRUMENTS.drums,
+    icon: Drum,
+    color: 'from-red-400 to-orange-400'
+  },
+  synth: { 
+    ...INSTRUMENTS.synth,
+    icon: Waves,
+    color: 'from-cyan-400 to-teal-400'
   },
 };
 

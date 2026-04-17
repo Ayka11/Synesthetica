@@ -79,6 +79,7 @@ export const useDrawing = ({
   decay,
   sustain,
   release,
+  soundEnabled = true,
   playTone,
   saveHistory,
   getCoords,
@@ -265,12 +266,15 @@ export const useDrawing = ({
         onDrawingActivity();
       }
       
-      playTone(frequency, instrument, noteDuration, panPosition, {
-        attack: brushAttack,
-        decay,
-        sustain,
-        release,
-      });
+      // Only play sound if enabled
+      if (soundEnabled) {
+        playTone(frequency, instrument, noteDuration, panPosition, {
+          attack: brushAttack,
+          decay,
+          sustain,
+          release,
+        });
+      }
     },
     [
       isDrawing,
@@ -285,6 +289,7 @@ export const useDrawing = ({
       decay,
       sustain,
       release,
+      soundEnabled,
       playTone,
       onDrawingActivity,
     ],

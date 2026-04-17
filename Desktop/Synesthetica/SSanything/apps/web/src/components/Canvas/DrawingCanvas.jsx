@@ -80,6 +80,7 @@ export const DrawingCanvas = ({
     decay: adsr.decay,
     sustain: adsr.sustain,
     release: adsr.release,
+    soundEnabled,
     playTone,
     saveHistory: () => {}, // Placeholder
     getCoords: getMousePos,

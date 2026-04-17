@@ -1,10 +1,8 @@
 export const INSTRUMENTS = {
-  sine: { label: "Pure Sine", description: "Flute-like" },
-  triangle: { label: "Triangle", description: "Soft Clarinet" },
-  sawtooth: { label: "Sawtooth", description: "Brassy Synth" },
-  square: { label: "Square", description: "Retro 8-bit" },
-  piano: { label: "Piano", description: "Bright Tones" },
-  guitar: { label: "Guitar", description: "Rich Harmonics" },
-  strings: { label: "Strings", description: "Warm Pad" },
-  bell: { label: "Bell", description: "Shimmering" },
+  piano:   { label: "Piano",   description: "Bright, melodic (A0–C8)" },
+  guitar:  { label: "Guitar",  description: "Rich, warm (E2–D5)" },
+  violin:  { label: "Violin",  description: "Expressive, smooth (G3–A7)" },
+  trumpet: { label: "Trumpet", description: "Bright, bold (E3–B5)" },
+  drums:   { label: "Drums",   description: "Percussive, rhythmic (30–500 Hz)" },
+  synth:   { label: "Synth",   description: "Versatile, electronic (20–4000 Hz)" },
 };

@@ -1,6 +1,11 @@
 import { createReadStream, existsSync, statSync } from 'fs';
 import { join } from 'path';
-import { NextResponse } from 'next/server';
+
+const jsonResponse = (data, status) =>
+  new Response(JSON.stringify(data), {
+    status,
+    headers: { 'Content-Type': 'application/json' },
+  });
 
 export async function GET(request, { params }) {
   try {
@@ -10,7 +15,7 @@ export async function GET(request, { params }) {
     
     // Check if file exists
     if (!existsSync(filePath)) {
-      return NextResponse.json({ error: 'File not found' }, { status: 404 });
+      return jsonResponse({ error: 'File not found' }, 404);
     }
     
     // Get file stats
@@ -34,6 +39,6 @@ export async function GET(request, { params }) {
     
   } catch (error) {
     console.error('Audio file serving error:', error);
-    return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
+    return jsonResponse({ error: 'Internal server error' }, 500);
   }
 }

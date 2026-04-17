@@ -1,5 +1,4 @@
 import { useState, useRef, useEffect, useCallback } from "react";
-import { getRealisticFrequency, getInstrumentHarmonics } from './useDrawing';
 
 // Musical note frequencies (A4 = 440Hz tuning)
 const noteFrequencies = {
@@ -192,6 +191,24 @@ const colorToFrequencyMappings = {
     const modulation = (normalizedBrightness - 0.5) * 200;
     return baseFrequency + modulation;
   }
+};
+
+// Map RGB colour to a realistic frequency within the instrument's range
+const getRealisticFrequency = (r, g, b, instrumentType) => {
+  const brightness = (r + g + b) / 3;
+  const normalizedBrightness = brightness / 255;
+  const profile = instrumentProfiles[instrumentType] || instrumentProfiles.piano;
+  const { min, max } = profile.fundamentalRange;
+  return min + (max - min) * normalizedBrightness;
+};
+
+// Return an array of { frequency, amplitude } objects for the instrument's harmonic series
+const getInstrumentHarmonics = (baseFreq, instrumentType) => {
+  const profile = instrumentProfiles[instrumentType] || instrumentProfiles.piano;
+  return profile.harmonics.map((mult, idx) => ({
+    frequency: baseFreq * mult,
+    amplitude: profile.harmonicStrengths[idx] || 0,
+  }));
 };
 
 // Generate audio from canvas data

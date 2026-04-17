@@ -55,46 +55,59 @@ export const useAudioEngine = () => {
       
       console.log('Audio context created successfully:', ctx.state);
       
-      // Create custom periodic waves for instruments
-      // Piano: bright with moderate harmonics
+      // Create custom periodic waves for instruments (matches README instrument set)
+
+      // Piano: 8 harmonics — bright, melodic (A0–C8)
       const pianoReal = new Float32Array([
         0, 1.0, 0.4, 0.25, 0.15, 0.08, 0.04, 0.02,
       ]);
-      const pianoImag = new Float32Array(pianoReal.length).fill(0);
       periodicWaves.current.piano = ctx.createPeriodicWave(
         pianoReal,
-        pianoImag,
+        new Float32Array(pianoReal.length).fill(0),
         { disableNormalization: true },
       );
-      
-      // Guitar: rich harmonics
+
+      // Guitar: 6 harmonics — rich, warm (E2–D5)
       const guitarReal = new Float32Array([
-        0, 1.0, 0.6, 0.35, 0.22, 0.14, 0.09, 0.05,
+        0, 1.0, 0.6, 0.35, 0.22, 0.14, 0.09,
       ]);
-      const guitarImag = new Float32Array(guitarReal.length).fill(0);
       periodicWaves.current.guitar = ctx.createPeriodicWave(
         guitarReal,
-        guitarImag,
+        new Float32Array(guitarReal.length).fill(0),
       );
-      
-      // Strings: softer, more harmonics
-      const stringsReal = new Float32Array([
-        0, 0.8, 0.5, 0.3, 0.2, 0.12, 0.08, 0.05, 0.03,
+
+      // Violin: 10 harmonics — expressive, smooth (G3–A7)
+      const violinReal = new Float32Array([
+        0, 1.0, 0.7, 0.5, 0.35, 0.25, 0.18, 0.12, 0.08, 0.05, 0.03,
       ]);
-      const stringsImag = new Float32Array(stringsReal.length).fill(0);
-      periodicWaves.current.strings = ctx.createPeriodicWave(
-        stringsReal,
-        stringsImag,
+      periodicWaves.current.violin = ctx.createPeriodicWave(
+        violinReal,
+        new Float32Array(violinReal.length).fill(0),
       );
-      
-      // Bell: emphasize higher harmonics
-      const bellReal = new Float32Array([
-        0, 0.5, 1.0, 0.8, 0.4, 0.6, 0.3, 0.2, 0.15,
+
+      // Trumpet: 6 harmonics — bright, bold, strong odd harmonics (E3–B5)
+      const trumpetReal = new Float32Array([
+        0, 0.8, 1.0, 0.6, 0.4, 0.7, 0.3,
       ]);
-      const bellImag = new Float32Array(bellReal.length).fill(0);
-      periodicWaves.current.bell = ctx.createPeriodicWave(
-        bellReal,
-        bellImag,
+      periodicWaves.current.trumpet = ctx.createPeriodicWave(
+        trumpetReal,
+        new Float32Array(trumpetReal.length).fill(0),
+      );
+
+      // Drums: fundamental only — percussive (30–500 Hz, shaped via ADSR)
+      const drumsReal = new Float32Array([0, 1.0, 0.15, 0.05]);
+      periodicWaves.current.drums = ctx.createPeriodicWave(
+        drumsReal,
+        new Float32Array(drumsReal.length).fill(0),
+      );
+
+      // Synth: 5 harmonics — sawtooth-inspired, electronic (20–4000 Hz)
+      const synthReal = new Float32Array([
+        0, 1.0, 0.5, 0.33, 0.25, 0.2,
+      ]);
+      periodicWaves.current.synth = ctx.createPeriodicWave(
+        synthReal,
+        new Float32Array(synthReal.length).fill(0),
       );
       
     } catch (error) {
